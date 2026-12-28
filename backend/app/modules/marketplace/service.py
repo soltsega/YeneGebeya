@@ -144,10 +144,8 @@ def list_user_listings(
         listing.c.status == "available",
         listing.c.removed.is_(False),
     ]
-    base_from = (
-        listing.join(refs.areas, listing.c.area_id == refs.areas.c.id).join(
-            refs.categories, listing.c.category_id == refs.categories.c.id
-        )
+    base_from = listing.join(refs.areas, listing.c.area_id == refs.areas.c.id).join(
+        refs.categories, listing.c.category_id == refs.categories.c.id
     )
 
     total = int(
@@ -299,10 +297,7 @@ def get_listing_detail(
             and has_interest
         ),
         can_propose_exchange=(
-            is_logged_in
-            and not is_owner
-            and is_available
-            and row.type == "exchange"
+            is_logged_in and not is_owner and is_available and row.type == "exchange"
         ),
         can_message=(
             is_logged_in

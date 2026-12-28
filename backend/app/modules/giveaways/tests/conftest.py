@@ -1,4 +1,3 @@
-
 import os
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -30,9 +29,7 @@ SCHEMA_SQL = Path(__file__).resolve().parents[5] / "database" / "schema.sql"
 @pytest.fixture(scope="session")
 def engine() -> Iterator[Engine]:
     if not TEST_DATABASE_URL:
-        pytest.skip(
-            "Set TEST_DATABASE_URL to a disposable PostgreSQL database"
-        )
+        pytest.skip("Set TEST_DATABASE_URL to a disposable PostgreSQL database")
 
     test_engine = create_engine(_database_url(TEST_DATABASE_URL))
 
@@ -156,9 +153,7 @@ def make_giveaway(
             {"name": f"category-{tag}"},
         ).scalar_one()
 
-        actual_owner = (
-            owner_id if owner_id is not None else make_user("Giveaway Owner")
-        )
+        actual_owner = owner_id if owner_id is not None else make_user("Giveaway Owner")
 
         return db.execute(
             text(

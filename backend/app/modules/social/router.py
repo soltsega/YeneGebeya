@@ -1,4 +1,4 @@
-"""HTTP routes for community features: listing comments, posts, post comments (K1, K2)."""
+"""HTTP routes for community comments and posts (K1, K2)."""
 
 from typing import Annotated
 
@@ -114,7 +114,9 @@ def create_post(
     ] = None,
 ) -> PostOut:
     """multipart/form-data."""
-    image_path = save_post_image(image) if image is not None and image.filename else None
+    image_path = (
+        save_post_image(image) if image is not None and image.filename else None
+    )
     with transaction(db):
         return service.create_post(db, user.id, body, image_path=image_path)
 

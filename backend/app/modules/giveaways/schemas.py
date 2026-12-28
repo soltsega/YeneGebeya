@@ -3,7 +3,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 from app.modules.messaging.schemas import OwnerCard
 
 
@@ -28,9 +27,12 @@ class SelectIn(BaseModel):
 class ListingStatusOut(BaseModel):
     id: int
     status: Literal["available", "reserved", "unavailable"]
-    closed_reason: Literal[
-        "sold",
-        "given_away",
-        "exchanged",
-        "withdrawn",
-    ] | None
+    closed_reason: (
+        Literal[
+            "sold",
+            "given_away",
+            "exchanged",
+            "withdrawn",
+        ]
+        | None
+    )

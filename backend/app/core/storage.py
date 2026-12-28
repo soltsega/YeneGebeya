@@ -15,7 +15,9 @@ from app.core.security import auth_settings
 
 
 def _storage_root() -> Path:
-    configured = Path(os.environ.get("LOCAL_STORAGE_DIR", auth_settings.local_storage_dir))
+    configured = Path(
+        os.environ.get("LOCAL_STORAGE_DIR", auth_settings.local_storage_dir)
+    )
     try:
         configured.mkdir(parents=True, exist_ok=True)
         return configured

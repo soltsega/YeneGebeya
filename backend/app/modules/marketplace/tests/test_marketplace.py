@@ -24,9 +24,7 @@ def test_browse_returns_available_active_newest_first(client, make_user, make_li
     assert "email" not in str(body).lower()
 
 
-def test_browse_search_and_combined_filters(
-    client, make_user, make_listing, refs_data
-):
+def test_browse_search_and_combined_filters(client, make_user, make_listing, refs_data):
     seller = make_user("Seller")
     book_give = make_listing(
         seller,
@@ -141,11 +139,15 @@ def test_removed_or_closed_listing_hidden_except_owner(
 
     assert client.get(f"/api/v1/listings/{removed_id}").status_code == 404
     assert (
-        client.get(f"/api/v1/listings/{reserved_id}", headers=as_user(other)).status_code
+        client.get(
+            f"/api/v1/listings/{reserved_id}", headers=as_user(other)
+        ).status_code
         == 404
     )
     assert (
-        client.get(f"/api/v1/listings/{reserved_id}", headers=as_user(owner)).status_code
+        client.get(
+            f"/api/v1/listings/{reserved_id}", headers=as_user(owner)
+        ).status_code
         == 200
     )
 

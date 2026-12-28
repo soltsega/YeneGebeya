@@ -15,9 +15,7 @@ from app.modules.social.router import router as social_router
 app = FastAPI(title="YeneGebeya API", version="0.1.0")
 
 origins = [
-    origin.strip()
-    for origin in auth_settings.cors_origins.split(",")
-    if origin.strip()
+    origin.strip() for origin in auth_settings.cors_origins.split(",") if origin.strip()
 ]
 app.add_middleware(
     CORSMiddleware,
@@ -29,8 +27,14 @@ app.add_middleware(
 
 
 @app.exception_handler(HTTPException)
-async def http_exception_envelope(_request: Request, exc: HTTPException) -> JSONResponse:
-    if isinstance(exc.detail, dict) and "code" in exc.detail and "message" in exc.detail:
+async def http_exception_envelope(
+    _request: Request, exc: HTTPException
+) -> JSONResponse:
+    if (
+        isinstance(exc.detail, dict)
+        and "code" in exc.detail
+        and "message" in exc.detail
+    ):
         return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
     return JSONResponse(
         status_code=exc.status_code,
@@ -45,6 +49,7 @@ app.include_router(exchanges_router, prefix="/api/v1")
 app.include_router(messaging_router, prefix="/api/v1")
 app.include_router(giveaways_router, prefix="/api/v1")
 app.include_router(social_router, prefix="/api/v1")
+
 
 @app.get("/media/{file_path:path}", tags=["media"], include_in_schema=False)
 def serve_media(file_path: str) -> Response:

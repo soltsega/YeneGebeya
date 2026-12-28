@@ -22,7 +22,11 @@ from app.modules.exchanges.schemas import ProposalCreate
 from app.modules.exchanges.service import create_proposal
 from app.modules.giveaways.service import express_interest
 from app.modules.messaging.service import notify, open_conversation, send_message
-from app.modules.social.service import add_listing_comment, add_post_comment, create_post
+from app.modules.social.service import (
+    add_listing_comment,
+    add_post_comment,
+    create_post,
+)
 
 AREAS = [
     "Addis Ketema",
@@ -68,14 +72,18 @@ CATEGORY_PALETTES = {
 }
 
 
-def _render_listing_images(title: str, category: str, listing_type: str) -> tuple[str, str]:
-    """Generate a clean product placeholder JPEG and thumbnail, return (file_path, thumb_path)."""
+def _render_listing_images(
+    title: str, category: str, listing_type: str
+) -> tuple[str, str]:
+    """Generate a clean product JPEG and thumbnail."""
     bg, accent = CATEGORY_PALETTES.get(category, ((245, 240, 230), (180, 65, 31)))
     img = Image.new("RGB", (800, 600), color=bg)
     draw = ImageDraw.Draw(img)
 
     # Decorative card frame and accent banner
-    draw.rounded_rectangle([(36, 36), (764, 564)], radius=28, fill=(255, 255, 255), outline=accent, width=4)
+    draw.rounded_rectangle(
+        [(36, 36), (764, 564)], radius=28, fill=(255, 255, 255), outline=accent, width=4
+    )
     draw.rounded_rectangle([(64, 64), (736, 176)], radius=18, fill=bg)
 
     font_lg = ImageFont.load_default(size=32)
@@ -120,7 +128,14 @@ def _render_listing_images(title: str, category: str, listing_type: str) -> tupl
 
 
 def _ensure_user(
-    db, *, full_name: str, display_name: str, email: str, pw_hash: str, area_id: int, bio: str
+    db,
+    *,
+    full_name: str,
+    display_name: str,
+    email: str,
+    pw_hash: str,
+    area_id: int,
+    bio: str,
 ) -> int:
     existing = db.execute(
         text("SELECT id FROM users WHERE email = :email"),
@@ -132,7 +147,9 @@ def _ensure_user(
         db.execute(
             text(
                 """
-                INSERT INTO users (full_name, display_name, email, password_hash, area_id, bio)
+                INSERT INTO users (
+                    full_name, display_name, email, password_hash, area_id, bio
+                )
                 VALUES (:full_name, :display_name, :email, :pw, :area, :bio)
                 RETURNING id
                 """
@@ -193,90 +210,652 @@ def _ensure_listing(
 
 
 # 10 sample listings per category (70 total) covering sale, giveaway, and exchange.
-SAMPLE_CATALOG: dict[str, list[tuple[str, str, str, str, float | None, str | None, str]]] = {
+SAMPLE_CATALOG: dict[
+    str, list[tuple[str, str, str, str, float | None, str | None, str]]
+] = {
     "Books": [
-        ("Atomic Habits (Hardcover)", "Great condition, no highlights or torn pages.", "like_new", "sale", 550, None, "6 Kilo"),
-        ("Clean Code by Robert Martin", "Paperback edition, clean pages and intact spine.", "good", "sale", 780, None, "Bole"),
-        ("The Alchemist Paperback", "Lightly read once, great for weekend reading.", "like_new", "giveaway", None, None, "Arada"),
-        ("Fikir Eske Mekabir (Amharic)", "Classic novel in sturdy hardcover binding.", "good", "exchange", None, "Looking for other classic Amharic novels", "4 Kilo"),
-        ("Introduction to Algorithms", "Comprehensive reference copy with clean margins.", "good", "sale", 1450, None, "5 Kilo"),
-        ("Rich Dad Poor Dad", "Easy-to-read personal finance book, good condition.", "fair", "giveaway", None, None, "Kirkos"),
-        ("Deep Work by Cal Newport", "Minimal wear on cover, crisp interior pages.", "like_new", "sale", 620, None, "Yeka"),
-        ("Ethiopian History Illustrated", "Well-preserved coffee table history book.", "like_new", "exchange", None, "Open to photography or art books", "Lideta"),
-        ("Sapiens: A Brief History", "Paperback copy, gently read once.", "good", "sale", 690, None, "Nifas Silk-Lafto"),
-        ("English-Amharic Pocket Dictionary", "Handy compact dictionary for everyday use.", "good", "giveaway", None, None, "Commerce"),
+        (
+            "Atomic Habits (Hardcover)",
+            "Great condition, no highlights or torn pages.",
+            "like_new",
+            "sale",
+            550,
+            None,
+            "6 Kilo",
+        ),
+        (
+            "Clean Code by Robert Martin",
+            "Paperback edition, clean pages and intact spine.",
+            "good",
+            "sale",
+            780,
+            None,
+            "Bole",
+        ),
+        (
+            "The Alchemist Paperback",
+            "Lightly read once, great for weekend reading.",
+            "like_new",
+            "giveaway",
+            None,
+            None,
+            "Arada",
+        ),
+        (
+            "Fikir Eske Mekabir (Amharic)",
+            "Classic novel in sturdy hardcover binding.",
+            "good",
+            "exchange",
+            None,
+            "Looking for other classic Amharic novels",
+            "4 Kilo",
+        ),
+        (
+            "Introduction to Algorithms",
+            "Comprehensive reference copy with clean margins.",
+            "good",
+            "sale",
+            1450,
+            None,
+            "5 Kilo",
+        ),
+        (
+            "Rich Dad Poor Dad",
+            "Easy-to-read personal finance book, good condition.",
+            "fair",
+            "giveaway",
+            None,
+            None,
+            "Kirkos",
+        ),
+        (
+            "Deep Work by Cal Newport",
+            "Minimal wear on cover, crisp interior pages.",
+            "like_new",
+            "sale",
+            620,
+            None,
+            "Yeka",
+        ),
+        (
+            "Ethiopian History Illustrated",
+            "Well-preserved coffee table history book.",
+            "like_new",
+            "exchange",
+            None,
+            "Open to photography or art books",
+            "Lideta",
+        ),
+        (
+            "Sapiens: A Brief History",
+            "Paperback copy, gently read once.",
+            "good",
+            "sale",
+            690,
+            None,
+            "Nifas Silk-Lafto",
+        ),
+        (
+            "English-Amharic Pocket Dictionary",
+            "Handy compact dictionary for everyday use.",
+            "good",
+            "giveaway",
+            None,
+            None,
+            "Commerce",
+        ),
     ],
     "Electronics": [
-        ("Samsung Galaxy A14 (64 GB)", "Unlocked phone in great working condition with original charger.", "good", "sale", 9500, None, "Kirkos"),
-        ("USB-C Desk Lamp", "Adjustable warm LED desk lamp with three brightness levels.", "good", "giveaway", None, None, "Yeka"),
-        ("Logitech Wireless Mouse M185", "Smooth optical mouse with USB receiver and fresh battery.", "like_new", "sale", 950, None, "Bole"),
-        ("JBL Tune 510BT Headphones", "Bluetooth on-ear headphones with strong battery life.", "like_new", "exchange", None, "Looking for a portable Bluetooth speaker", "Arada"),
-        ("Anker 10000mAh Power Bank", "Slim fast-charging power bank with USB-C input.", "good", "sale", 1800, None, "Lideta"),
-        ("HDMI to HDMI Braided Cable (2m)", "Supports 4K display, barely used.", "new", "giveaway", None, None, "6 Kilo"),
-        ("Casio FX-991ES Plus Calculator", "Solar and battery scientific calculator, works great.", "like_new", "exchange", None, "Looking for a laptop stand or USB hub", "5 Kilo"),
-        ("TP-Link Wi-Fi Range Extender", "Compact wall-plug repeater for stronger signal.", "good", "sale", 1350, None, "Lemi Kura"),
-        ("Phone Tripod with Remote", "Adjustable aluminum tripod for photos and video calls.", "like_new", "sale", 850, None, "Yeka"),
-        ("4-Port USB 3.0 Hub", "Compact aluminum hub, works with Windows and Mac.", "good", "giveaway", None, None, "Gulele"),
+        (
+            "Samsung Galaxy A14 (64 GB)",
+            "Unlocked phone in great working condition with original charger.",
+            "good",
+            "sale",
+            9500,
+            None,
+            "Kirkos",
+        ),
+        (
+            "USB-C Desk Lamp",
+            "Adjustable warm LED desk lamp with three brightness levels.",
+            "good",
+            "giveaway",
+            None,
+            None,
+            "Yeka",
+        ),
+        (
+            "Logitech Wireless Mouse M185",
+            "Smooth optical mouse with USB receiver and fresh battery.",
+            "like_new",
+            "sale",
+            950,
+            None,
+            "Bole",
+        ),
+        (
+            "JBL Tune 510BT Headphones",
+            "Bluetooth on-ear headphones with strong battery life.",
+            "like_new",
+            "exchange",
+            None,
+            "Looking for a portable Bluetooth speaker",
+            "Arada",
+        ),
+        (
+            "Anker 10000mAh Power Bank",
+            "Slim fast-charging power bank with USB-C input.",
+            "good",
+            "sale",
+            1800,
+            None,
+            "Lideta",
+        ),
+        (
+            "HDMI to HDMI Braided Cable (2m)",
+            "Supports 4K display, barely used.",
+            "new",
+            "giveaway",
+            None,
+            None,
+            "6 Kilo",
+        ),
+        (
+            "Casio FX-991ES Plus Calculator",
+            "Solar and battery scientific calculator, works great.",
+            "like_new",
+            "exchange",
+            None,
+            "Looking for a laptop stand or USB hub",
+            "5 Kilo",
+        ),
+        (
+            "TP-Link Wi-Fi Range Extender",
+            "Compact wall-plug repeater for stronger signal.",
+            "good",
+            "sale",
+            1350,
+            None,
+            "Lemi Kura",
+        ),
+        (
+            "Phone Tripod with Remote",
+            "Adjustable aluminum tripod for photos and video calls.",
+            "like_new",
+            "sale",
+            850,
+            None,
+            "Yeka",
+        ),
+        (
+            "4-Port USB 3.0 Hub",
+            "Compact aluminum hub, works with Windows and Mac.",
+            "good",
+            "giveaway",
+            None,
+            None,
+            "Gulele",
+        ),
     ],
     "Clothing": [
-        ("Winter jacket, size M", "Warm navy jacket, lightly used for one season.", "like_new", "giveaway", None, None, "Bole"),
-        ("Denim Jacket (Size L)", "Classic blue denim jacket, comfortable fit.", "good", "exchange", None, "Looking for fiction novels or indoor plants", "Nifas Silk-Lafto"),
-        ("Cotton Polo Shirt (Size M)", "Breathable olive green polo, worn twice.", "like_new", "sale", 650, None, "Arada"),
-        ("Black Hoodie (Size L)", "Soft fleece-lined pullover hoodie.", "good", "sale", 1100, None, "Yeka"),
-        ("Traditional Cotton Scarf (Netela)", "Handwoven white cotton scarf with subtle border.", "new", "sale", 1400, None, "Gulele"),
-        ("Beige Chino Trousers (32W)", "Clean slim-straight chinos suitable for office or casual.", "like_new", "exchange", None, "Open to size L sweaters or casual shirts", "Kirkos"),
-        ("Raincoat Windbreaker (Size M)", "Lightweight packable jacket for rainy mornings.", "good", "giveaway", None, None, "Lideta"),
-        ("Knitted Cardigan (Size S)", "Warm cream cardigan, no pilling.", "like_new", "sale", 900, None, "Bole"),
-        ("Sports Track Pants (Size M)", "Comfortable dark grey joggers with zip pockets.", "good", "sale", 750, None, "Addis Ketema"),
-        ("Flannel Plaid Shirt (Size L)", "Red and black cotton flannel, soft fabric.", "good", "giveaway", None, None, "4 Kilo"),
+        (
+            "Winter jacket, size M",
+            "Warm navy jacket, lightly used for one season.",
+            "like_new",
+            "giveaway",
+            None,
+            None,
+            "Bole",
+        ),
+        (
+            "Denim Jacket (Size L)",
+            "Classic blue denim jacket, comfortable fit.",
+            "good",
+            "exchange",
+            None,
+            "Looking for fiction novels or indoor plants",
+            "Nifas Silk-Lafto",
+        ),
+        (
+            "Cotton Polo Shirt (Size M)",
+            "Breathable olive green polo, worn twice.",
+            "like_new",
+            "sale",
+            650,
+            None,
+            "Arada",
+        ),
+        (
+            "Black Hoodie (Size L)",
+            "Soft fleece-lined pullover hoodie.",
+            "good",
+            "sale",
+            1100,
+            None,
+            "Yeka",
+        ),
+        (
+            "Traditional Cotton Scarf (Netela)",
+            "Handwoven white cotton scarf with subtle border.",
+            "new",
+            "sale",
+            1400,
+            None,
+            "Gulele",
+        ),
+        (
+            "Beige Chino Trousers (32W)",
+            "Clean slim-straight chinos suitable for office or casual.",
+            "like_new",
+            "exchange",
+            None,
+            "Open to size L sweaters or casual shirts",
+            "Kirkos",
+        ),
+        (
+            "Raincoat Windbreaker (Size M)",
+            "Lightweight packable jacket for rainy mornings.",
+            "good",
+            "giveaway",
+            None,
+            None,
+            "Lideta",
+        ),
+        (
+            "Knitted Cardigan (Size S)",
+            "Warm cream cardigan, no pilling.",
+            "like_new",
+            "sale",
+            900,
+            None,
+            "Bole",
+        ),
+        (
+            "Sports Track Pants (Size M)",
+            "Comfortable dark grey joggers with zip pockets.",
+            "good",
+            "sale",
+            750,
+            None,
+            "Addis Ketema",
+        ),
+        (
+            "Flannel Plaid Shirt (Size L)",
+            "Red and black cotton flannel, soft fabric.",
+            "good",
+            "giveaway",
+            None,
+            None,
+            "4 Kilo",
+        ),
     ],
     "Shoes": [
-        ("Nike Running Sneakers (Size 42)", "Clean black running shoes, worn a few times indoors.", "like_new", "exchange", None, "Looking for a durable laptop backpack or headphones", "Bole"),
-        ("Leather Oxford Shoes (Size 43)", "Polished brown formal shoes, worn to two events.", "like_new", "sale", 3200, None, "Commerce"),
-        ("White Canvas Sneakers (Size 39)", "Washed and clean everyday low-top sneakers.", "good", "sale", 1250, None, "Arada"),
-        ("Hiking Trail Boots (Size 44)", "Sturdy grip soles for weekend trails.", "good", "exchange", None, "Looking for camping gear or sports bag", "Yeka"),
-        ("Women's Flat Loafers (Size 38)", "Comfortable tan leatherette flats.", "like_new", "sale", 1150, None, "Kirkos"),
-        ("Slip-On Sandals (Size 41)", "Lightweight rubber sandals, barely worn.", "good", "giveaway", None, None, "Akaki Kality"),
-        ("Adidas Training Shoes (Size 41)", "Breathable mesh upper, good cushioning.", "good", "sale", 2400, None, "Lemi Kura"),
-        ("Black Ankle Boots (Size 39)", "Side-zip boots with low block heel.", "like_new", "sale", 2100, None, "Bole"),
-        ("Kids Football Cleats (Size 36)", "Outgrown after one month, clean studs.", "like_new", "giveaway", None, None, "Kolfe Keraniyo"),
-        ("Suede Loafers (Size 42)", "Navy suede slip-ons, very comfortable.", "fair", "exchange", None, "Looking for casual size 42 sneakers", "Lideta"),
+        (
+            "Nike Running Sneakers (Size 42)",
+            "Clean black running shoes, worn a few times indoors.",
+            "like_new",
+            "exchange",
+            None,
+            "Looking for a durable laptop backpack or headphones",
+            "Bole",
+        ),
+        (
+            "Leather Oxford Shoes (Size 43)",
+            "Polished brown formal shoes, worn to two events.",
+            "like_new",
+            "sale",
+            3200,
+            None,
+            "Commerce",
+        ),
+        (
+            "White Canvas Sneakers (Size 39)",
+            "Washed and clean everyday low-top sneakers.",
+            "good",
+            "sale",
+            1250,
+            None,
+            "Arada",
+        ),
+        (
+            "Hiking Trail Boots (Size 44)",
+            "Sturdy grip soles for weekend trails.",
+            "good",
+            "exchange",
+            None,
+            "Looking for camping gear or sports bag",
+            "Yeka",
+        ),
+        (
+            "Women's Flat Loafers (Size 38)",
+            "Comfortable tan leatherette flats.",
+            "like_new",
+            "sale",
+            1150,
+            None,
+            "Kirkos",
+        ),
+        (
+            "Slip-On Sandals (Size 41)",
+            "Lightweight rubber sandals, barely worn.",
+            "good",
+            "giveaway",
+            None,
+            None,
+            "Akaki Kality",
+        ),
+        (
+            "Adidas Training Shoes (Size 41)",
+            "Breathable mesh upper, good cushioning.",
+            "good",
+            "sale",
+            2400,
+            None,
+            "Lemi Kura",
+        ),
+        (
+            "Black Ankle Boots (Size 39)",
+            "Side-zip boots with low block heel.",
+            "like_new",
+            "sale",
+            2100,
+            None,
+            "Bole",
+        ),
+        (
+            "Kids Football Cleats (Size 36)",
+            "Outgrown after one month, clean studs.",
+            "like_new",
+            "giveaway",
+            None,
+            None,
+            "Kolfe Keraniyo",
+        ),
+        (
+            "Suede Loafers (Size 42)",
+            "Navy suede slip-ons, very comfortable.",
+            "fair",
+            "exchange",
+            None,
+            "Looking for casual size 42 sneakers",
+            "Lideta",
+        ),
     ],
     "Beauty and Personal Care": [
-        ("Unopened Aloe Vera Skincare Gel", "Brand new 300ml soothing gel, bought an extra bottle.", "new", "giveaway", None, None, "Lideta"),
-        ("Ceramic Hair Straightener", "Heats evenly up to 220C, clean plates.", "like_new", "sale", 1900, None, "Bole"),
-        ("Shea Butter Body Cream (250g)", "Sealed jar, rich natural moisturizer.", "new", "sale", 520, None, "Yeka"),
-        ("Rechargeable Beard Trimmer", "Includes 4 guide combs and cleaning brush.", "like_new", "exchange", None, "Looking for cologne or skincare gift set", "Kirkos"),
-        ("Makeup Brush Set (12 Pieces)", "Unused synthetic bristles in travel pouch.", "new", "sale", 780, None, "Arada"),
-        ("Vitamin C Facial Serum (30ml)", "Sealed box, expiry 2028.", "new", "sale", 650, None, "Bole"),
-        ("Hair Dryer 1800W", "Two speed settings with concentrator nozzle.", "good", "sale", 1450, None, "Nifas Silk-Lafto"),
-        ("Wooden Detangling Comb Set", "Wide-tooth and fine-tooth natural wood combs.", "new", "giveaway", None, None, "Gulele"),
-        ("Lavender Essential Oil (50ml)", "Sealed amber bottle for diffuser or bath.", "new", "exchange", None, "Open to scented candles or skincare items", "4 Kilo"),
-        ("Travel Toiletry Organizer", "Water-resistant hanging pouch, unused.", "new", "giveaway", None, None, "6 Kilo"),
+        (
+            "Unopened Aloe Vera Skincare Gel",
+            "Brand new 300ml soothing gel, bought an extra bottle.",
+            "new",
+            "giveaway",
+            None,
+            None,
+            "Lideta",
+        ),
+        (
+            "Ceramic Hair Straightener",
+            "Heats evenly up to 220C, clean plates.",
+            "like_new",
+            "sale",
+            1900,
+            None,
+            "Bole",
+        ),
+        (
+            "Shea Butter Body Cream (250g)",
+            "Sealed jar, rich natural moisturizer.",
+            "new",
+            "sale",
+            520,
+            None,
+            "Yeka",
+        ),
+        (
+            "Rechargeable Beard Trimmer",
+            "Includes 4 guide combs and cleaning brush.",
+            "like_new",
+            "exchange",
+            None,
+            "Looking for cologne or skincare gift set",
+            "Kirkos",
+        ),
+        (
+            "Makeup Brush Set (12 Pieces)",
+            "Unused synthetic bristles in travel pouch.",
+            "new",
+            "sale",
+            780,
+            None,
+            "Arada",
+        ),
+        (
+            "Vitamin C Facial Serum (30ml)",
+            "Sealed box, expiry 2028.",
+            "new",
+            "sale",
+            650,
+            None,
+            "Bole",
+        ),
+        (
+            "Hair Dryer 1800W",
+            "Two speed settings with concentrator nozzle.",
+            "good",
+            "sale",
+            1450,
+            None,
+            "Nifas Silk-Lafto",
+        ),
+        (
+            "Wooden Detangling Comb Set",
+            "Wide-tooth and fine-tooth natural wood combs.",
+            "new",
+            "giveaway",
+            None,
+            None,
+            "Gulele",
+        ),
+        (
+            "Lavender Essential Oil (50ml)",
+            "Sealed amber bottle for diffuser or bath.",
+            "new",
+            "exchange",
+            None,
+            "Open to scented candles or skincare items",
+            "4 Kilo",
+        ),
+        (
+            "Travel Toiletry Organizer",
+            "Water-resistant hanging pouch, unused.",
+            "new",
+            "giveaway",
+            None,
+            None,
+            "6 Kilo",
+        ),
     ],
     "Appliances": [
-        ("Electric Kettle 1.7L", "Stainless steel fast-boil kettle, works perfectly.", "good", "sale", 1850, None, "Arada"),
-        ("Ceramic Coffee Set (6 Cups)", "Unused gift set with matching saucers in box.", "new", "sale", 2400, None, "Bole"),
-        ("2-Slice Pop-Up Toaster", "Clean crumb tray, browns evenly.", "good", "sale", 1600, None, "Yeka"),
-        ("Hand Blender Stick Mixer", "Great for soups and smoothies, stainless blade.", "like_new", "exchange", None, "Looking for a coffee grinder or toaster", "Kirkos"),
-        ("Steam Clothes Iron", "Non-stick soleplate, quick heat-up.", "good", "sale", 1750, None, "Lideta"),
-        ("Tabletop Mini Fan", "Quiet 3-speed desk fan with tilt head.", "good", "giveaway", None, None, "Addis Ketema"),
-        ("2-Burner Electric Hot Plate", "Tested and working cleanly for compact kitchens.", "good", "sale", 2900, None, "6 Kilo"),
-        ("French Press Coffee Maker (800ml)", "Borosilicate glass with extra mesh filter.", "like_new", "exchange", None, "Looking for ceramic mugs or tea kettle", "Bole"),
-        ("Sandwich Maker Grill", "Non-stick plates, easy wipe clean.", "fair", "giveaway", None, None, "Kolfe Keraniyo"),
-        ("Digital Kitchen Scale (5kg)", "Accurate gram/ounce readout with tare button.", "like_new", "sale", 950, None, "Nifas Silk-Lafto"),
+        (
+            "Electric Kettle 1.7L",
+            "Stainless steel fast-boil kettle, works perfectly.",
+            "good",
+            "sale",
+            1850,
+            None,
+            "Arada",
+        ),
+        (
+            "Ceramic Coffee Set (6 Cups)",
+            "Unused gift set with matching saucers in box.",
+            "new",
+            "sale",
+            2400,
+            None,
+            "Bole",
+        ),
+        (
+            "2-Slice Pop-Up Toaster",
+            "Clean crumb tray, browns evenly.",
+            "good",
+            "sale",
+            1600,
+            None,
+            "Yeka",
+        ),
+        (
+            "Hand Blender Stick Mixer",
+            "Great for soups and smoothies, stainless blade.",
+            "like_new",
+            "exchange",
+            None,
+            "Looking for a coffee grinder or toaster",
+            "Kirkos",
+        ),
+        (
+            "Steam Clothes Iron",
+            "Non-stick soleplate, quick heat-up.",
+            "good",
+            "sale",
+            1750,
+            None,
+            "Lideta",
+        ),
+        (
+            "Tabletop Mini Fan",
+            "Quiet 3-speed desk fan with tilt head.",
+            "good",
+            "giveaway",
+            None,
+            None,
+            "Addis Ketema",
+        ),
+        (
+            "2-Burner Electric Hot Plate",
+            "Tested and working cleanly for compact kitchens.",
+            "good",
+            "sale",
+            2900,
+            None,
+            "6 Kilo",
+        ),
+        (
+            "French Press Coffee Maker (800ml)",
+            "Borosilicate glass with extra mesh filter.",
+            "like_new",
+            "exchange",
+            None,
+            "Looking for ceramic mugs or tea kettle",
+            "Bole",
+        ),
+        (
+            "Sandwich Maker Grill",
+            "Non-stick plates, easy wipe clean.",
+            "fair",
+            "giveaway",
+            None,
+            None,
+            "Kolfe Keraniyo",
+        ),
+        (
+            "Digital Kitchen Scale (5kg)",
+            "Accurate gram/ounce readout with tare button.",
+            "like_new",
+            "sale",
+            950,
+            None,
+            "Nifas Silk-Lafto",
+        ),
     ],
     "Other": [
-        ("Waterproof Laptop Backpack", "Fits up to 15.6-inch laptops with padded compartments.", "like_new", "exchange", None, "Open to size 42 sneakers or mechanical keyboard", "Yeka"),
-        ("Wooden Folding Study Table", "Compact folding table for home office or living room.", "fair", "sale", 1600, None, "4 Kilo"),
-        ("Acoustic Guitar Bag (Padded)", "Fits standard dreadnought acoustic guitars.", "like_new", "sale", 1300, None, "Yared School of Music"),
-        ("Yoga Mat (6mm Non-Slip)", "Clean purple mat with carrying strap.", "like_new", "sale", 1100, None, "Bole"),
-        ("Set of 3 Ceramic Plant Pots", "Small indoor pots with drainage trays.", "new", "giveaway", None, None, "Gulele"),
-        ("Hard-Shell Carry-On Suitcase", "Smooth spinner wheels and working TSA lock.", "good", "exchange", None, "Looking for a large camping tent or office chair", "Kirkos"),
-        ("Wall-Mounted Key & Mail Rack", "Solid wood organizer with 5 brass hooks.", "new", "sale", 700, None, "Arada"),
-        ("Stainless Steel Water Bottle (1L)", "Insulated flask, keeps drinks cold for 12 hours.", "like_new", "giveaway", None, None, "5 Kilo"),
-        ("Board Game: Chess & Checkers Set", "Folding wooden board with complete piece set.", "like_new", "exchange", None, "Looking for card games or puzzle sets", "Lideta"),
-        ("Desk Pen & Document Organizer", "Metal mesh tray with 4 compartments.", "good", "giveaway", None, None, "Commerce"),
+        (
+            "Waterproof Laptop Backpack",
+            "Fits up to 15.6-inch laptops with padded compartments.",
+            "like_new",
+            "exchange",
+            None,
+            "Open to size 42 sneakers or mechanical keyboard",
+            "Yeka",
+        ),
+        (
+            "Wooden Folding Study Table",
+            "Compact folding table for home office or living room.",
+            "fair",
+            "sale",
+            1600,
+            None,
+            "4 Kilo",
+        ),
+        (
+            "Acoustic Guitar Bag (Padded)",
+            "Fits standard dreadnought acoustic guitars.",
+            "like_new",
+            "sale",
+            1300,
+            None,
+            "Yared School of Music",
+        ),
+        (
+            "Yoga Mat (6mm Non-Slip)",
+            "Clean purple mat with carrying strap.",
+            "like_new",
+            "sale",
+            1100,
+            None,
+            "Bole",
+        ),
+        (
+            "Set of 3 Ceramic Plant Pots",
+            "Small indoor pots with drainage trays.",
+            "new",
+            "giveaway",
+            None,
+            None,
+            "Gulele",
+        ),
+        (
+            "Hard-Shell Carry-On Suitcase",
+            "Smooth spinner wheels and working TSA lock.",
+            "good",
+            "exchange",
+            None,
+            "Looking for a large camping tent or office chair",
+            "Kirkos",
+        ),
+        (
+            "Wall-Mounted Key & Mail Rack",
+            "Solid wood organizer with 5 brass hooks.",
+            "new",
+            "sale",
+            700,
+            None,
+            "Arada",
+        ),
+        (
+            "Stainless Steel Water Bottle (1L)",
+            "Insulated flask, keeps drinks cold for 12 hours.",
+            "like_new",
+            "giveaway",
+            None,
+            None,
+            "5 Kilo",
+        ),
+        (
+            "Board Game: Chess & Checkers Set",
+            "Folding wooden board with complete piece set.",
+            "like_new",
+            "exchange",
+            None,
+            "Looking for card games or puzzle sets",
+            "Lideta",
+        ),
+        (
+            "Desk Pen & Document Organizer",
+            "Metal mesh tray with 4 compartments.",
+            "good",
+            "giveaway",
+            None,
+            None,
+            "Commerce",
+        ),
     ],
 }
 
@@ -393,7 +972,9 @@ def seed() -> None:
             db.execute(
                 text(
                     """
-                    INSERT INTO listing_images (listing_id, file_path, thumb_path, position)
+                    INSERT INTO listing_images (
+                        listing_id, file_path, thumb_path, position
+                    )
                     VALUES (:lid, :file_path, :thumb_path, 1)
                     """
                 ),
@@ -406,7 +987,10 @@ def seed() -> None:
         sneakers = created_ids["Nike Running Sneakers (Size 42)"]
         backpack = created_ids["Waterproof Laptop Backpack"]
 
-        if db.execute(text("SELECT COUNT(*) FROM giveaway_interests")).scalar_one() == 0:
+        if (
+            db.execute(text("SELECT COUNT(*) FROM giveaway_interests")).scalar_one()
+            == 0
+        ):
             express_interest(
                 db,
                 listing_id=jacket,
@@ -419,8 +1003,12 @@ def seed() -> None:
                 user_id=hana,
                 note="Would love this for my home desk.",
             )
-            notify(db, user_id=hana, type="giveaway_interest", link=f"/listings/{jacket}")
-            notify(db, user_id=abebe, type="giveaway_interest", link=f"/listings/{lamp}")
+            notify(
+                db, user_id=hana, type="giveaway_interest", link=f"/listings/{jacket}"
+            )
+            notify(
+                db, user_id=abebe, type="giveaway_interest", link=f"/listings/{lamp}"
+            )
 
         if db.execute(text("SELECT COUNT(*) FROM conversations")).scalar_one() == 0:
             conv = open_conversation(db, user_id=abebe, listing_id=jacket)
@@ -437,7 +1025,12 @@ def seed() -> None:
                 body="Yes, still available! Happy to meet near Bole.",
             )
 
-        if db.execute(text("SELECT COUNT(*) FROM comments WHERE listing_id IS NOT NULL")).scalar_one() == 0:
+        if (
+            db.execute(
+                text("SELECT COUNT(*) FROM comments WHERE listing_id IS NOT NULL")
+            ).scalar_one()
+            == 0
+        ):
             add_listing_comment(
                 db,
                 user_id=dawit,
@@ -445,7 +1038,10 @@ def seed() -> None:
                 body="What brand is the jacket?",
             )
 
-        if db.execute(text("SELECT COUNT(*) FROM exchange_proposals")).scalar_one() == 0:
+        if (
+            db.execute(text("SELECT COUNT(*) FROM exchange_proposals")).scalar_one()
+            == 0
+        ):
             create_proposal(
                 db,
                 proposer_id=abebe,
@@ -459,19 +1055,28 @@ def seed() -> None:
         post_specs = [
             (
                 hana,
-                "Welcome to YeneGebeya! Feel free to post items you want to sell, give away, or swap in your neighborhood.",
+                (
+                    "Welcome to YeneGebeya! Feel free to post items you want "
+                    "to sell, give away, or swap in your neighborhood."
+                ),
                 selam,
                 "Great to have a local place for giveaways and swaps!",
             ),
             (
                 selam,
-                "Tip: Always meet in a public place and inspect the item before handing over cash or swapping.",
+                (
+                    "Tip: Always meet in a public place and inspect the item "
+                    "before handing over cash or swapping."
+                ),
                 dawit,
                 "100% agree — daytime meetups at busy spots work best.",
             ),
             (
                 dawit,
-                "Anyone in Addis looking to swap used fiction books or kitchen appliances this weekend?",
+                (
+                    "Anyone in Addis looking to swap used fiction books or "
+                    "kitchen appliances this weekend?"
+                ),
                 abebe,
                 "I have a few hardcover books I'd be happy to trade!",
             ),
@@ -487,7 +1092,8 @@ def seed() -> None:
 
         db.commit()
         print(
-            f"Seed complete: ensured 10 samples per category and generated {len(listings_without_images)} listing images."
+            "Seed complete: ensured 10 samples per category and generated "
+            f"{len(listings_without_images)} listing images."
         )
 
 

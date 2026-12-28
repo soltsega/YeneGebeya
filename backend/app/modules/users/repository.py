@@ -1,4 +1,3 @@
-
 """Database operations for users."""
 
 from sqlalchemy import select
@@ -38,4 +37,3 @@ def create_user(
     db.add(user)
     db.flush()
     return user
-
