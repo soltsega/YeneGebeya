@@ -300,13 +300,57 @@ Phase II adds four features on top of the completed v1.0 baseline: **Seller Lice
 
 ### Future Improvement Areas (Phase II+ Backlog)
 
-In addition to the active Phase II tasks above, the following improvement areas from Section 1 and the v1.0 review are queued for subsequent iterations:
+In addition to the active Phase II tasks above, the following prioritized feature areas are queued for subsequent Phase II+ iterations:
 
-| ID | Tentative Owner | Area | Scope |
+| Priority | Feature Area | Tentative Owner(s) | Scope for Phase II+ |
 | --- | --- | --- | --- |
-| **F1** | **Solomon** | Cloud Media Storage (R2) | Wire Cloudflare R2 in `core/storage.py` so uploaded listing/profile images persist across Render deploys and re-seed with real product photos |
-| **F2** | **Yostina** | Real-Time Messaging (WebSockets) | Upgrade `messaging/` from 10s/30s polling to WebSocket channels for instant chat delivery and live unread badge updates |
-| **F3** | **Natnael** | Email / SMS Verification & Password Reset | Add OTP email/SMS verification on registration and a self-service forgot-password / reset-password flow |
-| **F4** | **Simretemedhn & Lawgaw** | Delivery & Price Valuation | Add optional local courier/delivery tracking on orders and suggested ETB price ranges based on category and condition |
-| **F5** | **Lawgaw & Zufan** | Recommendations & Multi-Party Exchanges | Personalized marketplace recommendations and multi-party swap cycle matching |
-| **F6** | **Semira & Kedist** | PWA / Native Mobile & Accessibility | Installable PWA support, offline caching for browse views, and native mobile wrapper evaluation |
+| **1. Trust & Engagement** | Ratings, Verification & Saved Items | **Natnael, Lawgaw & Semira** | Add `ratings` table (`database/schema.sql` Note 6) for post-handover seller/swapper reviews (rating & Verified badge on listing detail), plus Saved / favorites on home/browse |
+| **2. Real-Time & Alerts** | WebSockets, Push & Email/SMS | **Yostina & Natnael** | Replace 5s/30s polling with WebSockets for instant chat, typing/online status, browser push notifications, and email/SMS verification & alerts |
+| **3. Commerce** | Payments & Escrow | **Solomon, Simretemedhn & Lawgaw** | Expand Chapa developer-mode checkout to local payment gateways (Telebirr, CBE Birr, Chapa) with optional escrow release on handover confirmation |
+| **4. Logistics** | Delivery & Pickup Tracking | **Simretemedhn & Lawgaw** | In-app delivery requests, neighborhood/city pickup-point selection, and handover tracking |
+| **5. Intelligence** | Valuation & Recommendations | **Lawgaw** | Suggested fair-price ranges from past sales, personalized "For You" feed, and saved-search alerts |
+| **6. Advanced Swaps** | Multi-Party Exchanges | **Zufan** | Support 3+ user circular swap chains when 2-way matches aren't available |
+| **7. Scale & Reach** | Cloudflare R2 + Mobile Apps | **Solomon, Semira & Kedist** | Move media off PostgreSQL `stored_media` to R2/CDN, add Amharic/Oromo localization, and build native Android/iOS apps |
+
+## 16. Phase II task allocation
+
+Phase II adds four features on top of the completed v1.0 baseline: **Seller License Verification**, **Amharic/English Language Toggle**, **Price Range Filtration**, and **Chapa Payment Integration (Developer Mode)**. Module ownership and backup reviewers from Section 3 remain unchanged.
+
+### Phase II Task Table
+
+| ID | Owner | Feature | Task | Depends on |
+| --- | --- | --- | --- | --- |
+| **P2-S1** | **Solomon** | License Verification & Chapa | Add Alembic migration for `seller_verifications` table, `users.is_verified` / `verified_at`, and `payments` table; add Chapa config (`CHAPA_SECRET_KEY`, `CHAPA_PUBLIC_KEY`, `CHAPA_WEBHOOK_SECRET`, `CHAPA_BASE_URL`) to `core/config.py` and `.env.example` | v1.0 baseline |
+| **P2-S2** | **Solomon** | Chapa Payment | Build `payments/` module: `POST /api/v1/payments/initialize` (Chapa developer-mode checkout URL + unique `tx_ref`), `GET /api/v1/payments/verify/{tx_ref}`, and `POST /api/v1/payments/webhook` (signature verification + idempotent completion) | P2-S1, L3, Y2 |
+| **P2-S3** | **Solomon** | OpenAPI & Client | Update `docs/openapi.json` with verification, price-filter, and Chapa payment schemas/endpoints and regenerate `frontend/src/api/` | P2-S1 |
+| **P2-N1** | **Natnael** | License Verification | Backend endpoints in `users/` and `admin/`: `POST /me/verification` (license number + document upload), `GET /me/verification`, `GET /admin/verifications`, `POST /admin/verifications/{id}/approve`, `POST /admin/verifications/{id}/reject`; expose `is_verified` on `PublicUser`, `MeUser`, and `OwnerCard` | P2-S1, Y2 |
+| **P2-N2** | **Natnael** | License Verification & i18n | Build license upload/status section in `ProfilePage.jsx`, verification review queue in `AdminDashboard.jsx`, and Amharic translations for Auth, Profile, and Admin screens | P2-N1, P2-D1, P2-D2 |
+| **P2-L1** | **Simretemedhn** | Chapa Payment | Extend `set_listing_status` / sale completion helper so Chapa payment verification atomically locks the `sale` listing (`FOR UPDATE`), transitions `available -> unavailable` (`closed_reason = 'sold'`), and blocks double-purchase | P2-S1 |
+| **P2-L2** | **Simretemedhn** | Language Toggle (i18n) | Add Amharic (`am`) and English (`en`) translations for `ListingForm` and `MyListingsPage` | P2-D2 |
+| **P2-M1** | **Lawgaw** | Price Range Filtration | Add `min_price` and `max_price` (ETB) query parameters to `GET /api/v1/listings` with server-side validation (`min_price >= 0`, `max_price >= min_price`) and Pytest coverage | v1.0 baseline |
+| **P2-M2** | **Lawgaw** | Price Range, Badge & Chapa UI | Add Min/Max Price (ETB) inputs to `FilterPanel.jsx`, render `<VerifiedBadge />` on seller cards in `BrowsePage.jsx` / `ListingDetailPage.jsx`, add **Pay with Chapa** checkout button + `/payment/callback` status view, and add Amharic translations for Marketplace & Legal pages | P2-M1, P2-S2, P2-D1, P2-D2 |
+| **P2-D1** | **Semira** | License Verification | Design and export shared `<VerifiedBadge />` component in `frontend/src/ui/` for licensed sellers | v1.0 baseline |
+| **P2-D2** | **Semira** | Language Toggle (i18n) | Build `frontend/src/i18n/` (`en.json`, `am.json`, `I18nProvider`, `useTranslation`) with `localStorage` persistence and an `EN | አማ` header toggle in `Layout` + Amharic translations for shared UI and Giveaways | v1.0 baseline |
+| **P2-E1** | **Zufan** | QA & i18n | Add Amharic translations for `ExchangePanel` and `MyExchangesPage`; write Phase II QA tests for price-range filtering, verification approval, and Chapa payment concurrency/idempotency | P2-D2, P2-M1, P2-N1, P2-S2 |
+| **P2-Y1** | **Yostina** | Notifications & i18n | Add notification types (`verification_approved`, `verification_rejected`, `payment_received`, `payment_completed`) to `notify()` and add Amharic translations for Messaging & Notifications | v1.0 baseline, P2-D2 |
+| **P2-K1** | **Kedist** | Social i18n & Docs | Add Amharic translations for `CommunityFeed` and `CommentsSection`, and update `docs/SRS Document.md` for Phase II requirements (verification, i18n, price range, Chapa developer-mode payments) | P2-D2 |
+
+### Phase II Build Order
+
+1. **Start immediately in parallel:** `P2-S1` (Solomon — migrations & Chapa config), `P2-M1` (Lawgaw — price range backend), `P2-D1` (Semira — VerifiedBadge UI), `P2-D2` (Semira — i18n framework & toggle), `P2-Y1` (Yostina — new notification types), `P2-L1` (Simretemedhn — payment-safe listing lock).
+2. **After `P2-S1`:** `P2-S2` (Solomon — Chapa endpoints/webhook), `P2-S3` (Solomon — OpenAPI & client), `P2-N1` (Natnael — verification backend).
+3. **Frontend & i18n rollout (after `P2-D1`/`P2-D2` and respective backends):** `P2-N2`, `P2-L2`, `P2-M2`, `P2-E1`, `P2-K1`.
+
+### Future Improvement Areas (Phase II+ Backlog)
+
+In addition to the active Phase II tasks above, the following prioritized feature areas are queued for subsequent Phase II+ iterations:
+
+| Priority | Feature Area | Tentative Owner(s) | Scope for Phase II+ |
+| --- | --- | --- | --- |
+| **1. Trust & Engagement** | Ratings, Verification & Saved Items | **Natnael, Lawgaw & Semira** | Add `ratings` table (`database/schema.sql` Note 6) for post-handover seller/swapper reviews (rating & Verified badge on listing detail), plus Saved / favorites on home/browse |
+| **2. Real-Time & Alerts** | WebSockets, Push & Email/SMS | **Yostina & Natnael** | Replace 5s/30s polling with WebSockets for instant chat, typing/online status, browser push notifications, and email/SMS verification & alerts |
+| **3. Commerce** | Payments & Escrow | **Solomon, Simretemedhn & Lawgaw** | Expand Chapa developer-mode checkout to local payment gateways (Telebirr, CBE Birr, Chapa) with optional escrow release on handover confirmation |
+| **4. Logistics** | Delivery & Pickup Tracking | **Simretemedhn & Lawgaw** | In-app delivery requests, neighborhood/city pickup-point selection, and handover tracking |
+| **5. Intelligence** | Valuation & Recommendations | **Lawgaw** | Suggested fair-price ranges from past sales, personalized "For You" feed, and saved-search alerts |
+| **6. Advanced Swaps** | Multi-Party Exchanges | **Zufan** | Support 3+ user circular swap chains when 2-way matches aren't available |
+| **7. Scale & Reach** | Cloudflare R2 + Mobile Apps | **Solomon, Semira & Kedist** | Move media off PostgreSQL `stored_media` to R2/CDN, add Amharic/Oromo localization, and build native Android/iOS apps |
