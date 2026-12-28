@@ -120,7 +120,15 @@ def _render_listing_images(title: str, category: str, listing_type: str) -> tupl
 
 
 def _ensure_user(
-    db, *, full_name: str, display_name: str, email: str, pw_hash: str, area_id: int, bio: str
+    db,
+    *,
+    full_name: str,
+    display_name: str,
+    email: str,
+    pw_hash: str,
+    area_id: int,
+    bio: str,
+    role: str = "user",
 ) -> int:
     existing = db.execute(
         text("SELECT id FROM users WHERE email = :email"),
@@ -132,8 +140,8 @@ def _ensure_user(
         db.execute(
             text(
                 """
-                INSERT INTO users (full_name, display_name, email, password_hash, area_id, bio)
-                VALUES (:full_name, :display_name, :email, :pw, :area, :bio)
+                INSERT INTO users (full_name, display_name, email, password_hash, area_id, bio, role)
+                VALUES (:full_name, :display_name, :email, :pw, :area, :bio, :role)
                 RETURNING id
                 """
             ),
@@ -144,6 +152,7 @@ def _ensure_user(
                 "pw": pw_hash,
                 "area": area_id,
                 "bio": bio,
+                "role": role,
             },
         ).scalar_one()
     )
@@ -299,6 +308,9 @@ def seed() -> None:
                 ),
                 {"name": name},
             )
+        db.execute(
+            text("ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_window_start timestamptz")
+        )
         db.commit()
 
         area_ids = dict(db.execute(text("SELECT name::text, id FROM areas")).all())
@@ -484,6 +496,28 @@ def seed() -> None:
             if exists is None:
                 post = create_post(db, user_id=author_id, body=body)
                 add_post_comment(db, user_id=commenter_id, post_id=post.id, body=reply)
+
+        _ensure_user(
+            db,
+            full_name="YeneGebeya Admin",
+            display_name="Admin",
+            email="admin@yenegebeya.local",
+            pw_hash=pw_hash,
+            area_id=area_ids["Bole"],
+            bio="Community safety and moderation.",
+            role="admin",
+        )
+
+        if db.execute(text("SELECT COUNT(*) FROM reports")).scalar_one() == 0:
+            db.execute(
+                text(
+                    """
+                    INSERT INTO reports (reporter_id, target_type, target_id, reason, details)
+                    VALUES (:reporter_id, 'listing', :listing_id, 'other', 'Sample report for admin review queue')
+                    """
+                ),
+                {"reporter_id": dawit, "listing_id": jacket},
+            )
 
         db.commit()
         print(

@@ -3,14 +3,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.core import storage
-from app.core.bootstrap_routes import router as bootstrap_router
 from app.core.security import auth_settings
+from app.modules.admin.router import router as admin_router
 from app.modules.exchanges.router import router as exchanges_router
 from app.modules.giveaways.router import router as giveaways_router
 from app.modules.listings.router import router as listings_router
 from app.modules.marketplace.router import router as marketplace_router
 from app.modules.messaging.router import router as messaging_router
 from app.modules.social.router import router as social_router
+from app.modules.users.router import router as users_router
 
 app = FastAPI(title="YeneGebeya API", version="0.1.0")
 
@@ -38,7 +39,8 @@ async def http_exception_envelope(_request: Request, exc: HTTPException) -> JSON
     )
 
 
-app.include_router(bootstrap_router, prefix="/api/v1")
+app.include_router(users_router, prefix="/api/v1")
+app.include_router(admin_router, prefix="/api/v1")
 app.include_router(listings_router, prefix="/api/v1")
 app.include_router(marketplace_router, prefix="/api/v1")
 app.include_router(exchanges_router, prefix="/api/v1")

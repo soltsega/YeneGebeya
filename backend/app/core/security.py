@@ -42,11 +42,22 @@ class AuthenticatedUser:
     status: str
 
 
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
+
+_argon2 = PasswordHasher()
+
+
 def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    return _argon2.hash(password)
 
 
 def verify_password(password: str, password_hash: str) -> bool:
+    if password_hash.startswith("$argon2"):
+        try:
+            return _argon2.verify(password_hash, password)
+        except (InvalidHashError, VerificationError):
+            return False
     try:
         return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
     except ValueError:
@@ -163,5 +174,14 @@ def require_user(
         raise HTTPException(
             status_code=403,
             detail={"code": "USER_SUSPENDED", "message": "This account is suspended."},
+        )
+    return user
+
+
+def require_admin(user: AuthenticatedUser = Depends(require_user)) -> AuthenticatedUser:
+    if user.role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "FORBIDDEN", "message": "Administrator access required."},
         )
     return user
