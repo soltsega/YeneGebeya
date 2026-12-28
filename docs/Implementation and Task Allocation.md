@@ -271,86 +271,82 @@ If time runs short, cut in this order: FR-AD-08 dashboard, post and feed (FR-SI-
 
 ## 16. Phase II task allocation
 
-Phase II adds four features on top of the completed v1.0 baseline: **Seller License Verification**, **Amharic/English Language Toggle**, **Price Range Filtration**, and **Chapa Payment Integration (Developer Mode)**. Module ownership and backup reviewers from Section 3 remain unchanged.
+Phase II expands the v1.0 baseline across seven prioritized feature areas, starting with **Seller License Verification**, **Amharic/English Language Toggle**, **Price Range Filtration**, and **Chapa Payment Integration (Developer Mode)**. Module ownership and backup reviewers from Section 3 remain unchanged.
 
-### Phase II Task Table
+### 16.1 Phase II Priority Roadmap
 
-| ID | Owner | Feature | Task | Depends on |
-| --- | --- | --- | --- | --- |
-| **P2-S1** | **Solomon** | License Verification & Chapa | Add Alembic migration for `seller_verifications` table, `users.is_verified` / `verified_at`, and `payments` table; add Chapa config (`CHAPA_SECRET_KEY`, `CHAPA_PUBLIC_KEY`, `CHAPA_WEBHOOK_SECRET`, `CHAPA_BASE_URL`) to `core/config.py` and `.env.example` | v1.0 baseline |
-| **P2-S2** | **Solomon** | Chapa Payment | Build `payments/` module: `POST /api/v1/payments/initialize` (Chapa developer-mode checkout URL + unique `tx_ref`), `GET /api/v1/payments/verify/{tx_ref}`, and `POST /api/v1/payments/webhook` (signature verification + idempotent completion) | P2-S1, L3, Y2 |
-| **P2-S3** | **Solomon** | OpenAPI & Client | Update `docs/openapi.json` with verification, price-filter, and Chapa payment schemas/endpoints and regenerate `frontend/src/api/` | P2-S1 |
-| **P2-N1** | **Natnael** | License Verification | Backend endpoints in `users/` and `admin/`: `POST /me/verification` (license number + document upload), `GET /me/verification`, `GET /admin/verifications`, `POST /admin/verifications/{id}/approve`, `POST /admin/verifications/{id}/reject`; expose `is_verified` on `PublicUser`, `MeUser`, and `OwnerCard` | P2-S1, Y2 |
-| **P2-N2** | **Natnael** | License Verification & i18n | Build license upload/status section in `ProfilePage.jsx`, verification review queue in `AdminDashboard.jsx`, and Amharic translations for Auth, Profile, and Admin screens | P2-N1, P2-D1, P2-D2 |
-| **P2-L1** | **Simretemedhn** | Chapa Payment | Extend `set_listing_status` / sale completion helper so Chapa payment verification atomically locks the `sale` listing (`FOR UPDATE`), transitions `available -> unavailable` (`closed_reason = 'sold'`), and blocks double-purchase | P2-S1 |
-| **P2-L2** | **Simretemedhn** | Language Toggle (i18n) | Add Amharic (`am`) and English (`en`) translations for `ListingForm` and `MyListingsPage` | P2-D2 |
-| **P2-M1** | **Lawgaw** | Price Range Filtration | Add `min_price` and `max_price` (ETB) query parameters to `GET /api/v1/listings` with server-side validation (`min_price >= 0`, `max_price >= min_price`) and Pytest coverage | v1.0 baseline |
-| **P2-M2** | **Lawgaw** | Price Range, Badge & Chapa UI | Add Min/Max Price (ETB) inputs to `FilterPanel.jsx`, render `<VerifiedBadge />` on seller cards in `BrowsePage.jsx` / `ListingDetailPage.jsx`, add **Pay with Chapa** checkout button + `/payment/callback` status view, and add Amharic translations for Marketplace & Legal pages | P2-M1, P2-S2, P2-D1, P2-D2 |
-| **P2-D1** | **Semira** | License Verification | Design and export shared `<VerifiedBadge />` component in `frontend/src/ui/` for licensed sellers | v1.0 baseline |
-| **P2-D2** | **Semira** | Language Toggle (i18n) | Build `frontend/src/i18n/` (`en.json`, `am.json`, `I18nProvider`, `useTranslation`) with `localStorage` persistence and an `EN | አማ` header toggle in `Layout` + Amharic translations for shared UI and Giveaways | v1.0 baseline |
-| **P2-E1** | **Zufan** | QA & i18n | Add Amharic translations for `ExchangePanel` and `MyExchangesPage`; write Phase II QA tests for price-range filtering, verification approval, and Chapa payment concurrency/idempotency | P2-D2, P2-M1, P2-N1, P2-S2 |
-| **P2-Y1** | **Yostina** | Notifications & i18n | Add notification types (`verification_approved`, `verification_rejected`, `payment_received`, `payment_completed`) to `notify()` and add Amharic translations for Messaging & Notifications | v1.0 baseline, P2-D2 |
-| **P2-K1** | **Kedist** | Social i18n & Docs | Add Amharic translations for `CommunityFeed` and `CommentsSection`, and update `docs/SRS Document.md` for Phase II requirements (verification, i18n, price range, Chapa developer-mode payments) | P2-D2 |
+| Priority | Feature Area | Scope for Phase II |
+| --- | --- | --- |
+| **1. Trust & Engagement** | Ratings, Verification & Saved Items | Add `ratings` table (`database/schema.sql` Note 6) for post-handover seller/swapper reviews (4.9 rating & Verified badge shown in `2 Listing detail.png`), plus Saved / favorites (`1 Home.png`). |
+| **2. Real-Time & Alerts** | WebSockets, Push & Email/SMS | Replace 5s/30s polling with WebSockets for instant chat, typing/online status, browser push notifications, and email/SMS verification & alerts. |
+| **3. Commerce** | Payments & Escrow | Integrate local payment gateways (starting with Chapa developer mode, then Telebirr and CBE Birr) with optional escrow release on handover confirmation. |
+| **4. Logistics** | Delivery & Pickup Tracking | In-app delivery requests, campus/city pickup-point selection, and handover tracking. |
+| **5. Intelligence** | Valuation & Recommendations | Suggested fair-price ranges from past sales, personalized "For You" feed, and saved-search alerts. |
+| **6. Advanced Swaps** | Multi-Party Exchanges | Support 3+ user circular swap chains when 2-way matches aren't available. |
+| **7. Scale & Reach** | Cloudflare R2 + Mobile Apps | Move media off PostgreSQL `stored_media` to R2/CDN, add Amharic/Oromo localization, and build native Android/iOS apps. |
 
-### Phase II Build Order
+### 16.2 Phase II Task Allocation by Owner
 
-1. **Start immediately in parallel:** `P2-S1` (Solomon — migrations & Chapa config), `P2-M1` (Lawgaw — price range backend), `P2-D1` (Semira — VerifiedBadge UI), `P2-D2` (Semira — i18n framework & toggle), `P2-Y1` (Yostina — new notification types), `P2-L1` (Simretemedhn — payment-safe listing lock).
-2. **After `P2-S1`:** `P2-S2` (Solomon — Chapa endpoints/webhook), `P2-S3` (Solomon — OpenAPI & client), `P2-N1` (Natnael — verification backend).
-3. **Frontend & i18n rollout (after `P2-D1`/`P2-D2` and respective backends):** `P2-N2`, `P2-L2`, `P2-M2`, `P2-E1`, `P2-K1`.
+#### Solomon (`core/`, DB migrations, storage, payments infra, OpenAPI, deployment)
 
-### Future Improvement Areas (Phase II+ Backlog)
-
-In addition to the active Phase II tasks above, the following prioritized feature areas are queued for subsequent Phase II+ iterations:
-
-| Priority | Feature Area | Tentative Owner(s) | Scope for Phase II+ |
+| ID | Priority Area | Task | Depends on |
 | --- | --- | --- | --- |
-| **1. Trust & Engagement** | Ratings, Verification & Saved Items | **Natnael, Lawgaw & Semira** | Add `ratings` table (`database/schema.sql` Note 6) for post-handover seller/swapper reviews (rating & Verified badge on listing detail), plus Saved / favorites on home/browse |
-| **2. Real-Time & Alerts** | WebSockets, Push & Email/SMS | **Yostina & Natnael** | Replace 5s/30s polling with WebSockets for instant chat, typing/online status, browser push notifications, and email/SMS verification & alerts |
-| **3. Commerce** | Payments & Escrow | **Solomon, Simretemedhn & Lawgaw** | Expand Chapa developer-mode checkout to local payment gateways (Telebirr, CBE Birr, Chapa) with optional escrow release on handover confirmation |
-| **4. Logistics** | Delivery & Pickup Tracking | **Simretemedhn & Lawgaw** | In-app delivery requests, neighborhood/city pickup-point selection, and handover tracking |
-| **5. Intelligence** | Valuation & Recommendations | **Lawgaw** | Suggested fair-price ranges from past sales, personalized "For You" feed, and saved-search alerts |
-| **6. Advanced Swaps** | Multi-Party Exchanges | **Zufan** | Support 3+ user circular swap chains when 2-way matches aren't available |
-| **7. Scale & Reach** | Cloudflare R2 + Mobile Apps | **Solomon, Semira & Kedist** | Move media off PostgreSQL `stored_media` to R2/CDN, add Amharic/Oromo localization, and build native Android/iOS apps |
+| **P2-S1** | 1, 3 | Add Alembic migration for `seller_verifications`, `users.is_verified` / `verified_at`, `ratings`, `saved_listings`, and `payments`; add Chapa config (`CHAPA_SECRET_KEY`, `CHAPA_PUBLIC_KEY`, `CHAPA_WEBHOOK_SECRET`, `CHAPA_BASE_URL`) to `core/config.py` and `.env.example` | v1.0 baseline |
+| **P2-S2** | 3 | Build `payments/` module starting with Chapa developer mode (`POST /api/v1/payments/initialize`, `GET /api/v1/payments/verify/{tx_ref}`, `POST /api/v1/payments/webhook` with signature check & idempotency), then extend to Telebirr, CBE Birr, and escrow release on handover confirmation | P2-S1, L3, Y2 |
+| **P2-S3** | 7 | Wire Cloudflare R2/CDN in `core/storage.py` to move media off PostgreSQL `stored_media`, update `docs/openapi.json` for Phase II endpoints, and regenerate `frontend/src/api/` | P2-S1 |
 
-## 16. Phase II task allocation
+#### Natnael (`users/`, `admin/`)
 
-Phase II adds four features on top of the completed v1.0 baseline: **Seller License Verification**, **Amharic/English Language Toggle**, **Price Range Filtration**, and **Chapa Payment Integration (Developer Mode)**. Module ownership and backup reviewers from Section 3 remain unchanged.
-
-### Phase II Task Table
-
-| ID | Owner | Feature | Task | Depends on |
-| --- | --- | --- | --- | --- |
-| **P2-S1** | **Solomon** | License Verification & Chapa | Add Alembic migration for `seller_verifications` table, `users.is_verified` / `verified_at`, and `payments` table; add Chapa config (`CHAPA_SECRET_KEY`, `CHAPA_PUBLIC_KEY`, `CHAPA_WEBHOOK_SECRET`, `CHAPA_BASE_URL`) to `core/config.py` and `.env.example` | v1.0 baseline |
-| **P2-S2** | **Solomon** | Chapa Payment | Build `payments/` module: `POST /api/v1/payments/initialize` (Chapa developer-mode checkout URL + unique `tx_ref`), `GET /api/v1/payments/verify/{tx_ref}`, and `POST /api/v1/payments/webhook` (signature verification + idempotent completion) | P2-S1, L3, Y2 |
-| **P2-S3** | **Solomon** | OpenAPI & Client | Update `docs/openapi.json` with verification, price-filter, and Chapa payment schemas/endpoints and regenerate `frontend/src/api/` | P2-S1 |
-| **P2-N1** | **Natnael** | License Verification | Backend endpoints in `users/` and `admin/`: `POST /me/verification` (license number + document upload), `GET /me/verification`, `GET /admin/verifications`, `POST /admin/verifications/{id}/approve`, `POST /admin/verifications/{id}/reject`; expose `is_verified` on `PublicUser`, `MeUser`, and `OwnerCard` | P2-S1, Y2 |
-| **P2-N2** | **Natnael** | License Verification & i18n | Build license upload/status section in `ProfilePage.jsx`, verification review queue in `AdminDashboard.jsx`, and Amharic translations for Auth, Profile, and Admin screens | P2-N1, P2-D1, P2-D2 |
-| **P2-L1** | **Simretemedhn** | Chapa Payment | Extend `set_listing_status` / sale completion helper so Chapa payment verification atomically locks the `sale` listing (`FOR UPDATE`), transitions `available -> unavailable` (`closed_reason = 'sold'`), and blocks double-purchase | P2-S1 |
-| **P2-L2** | **Simretemedhn** | Language Toggle (i18n) | Add Amharic (`am`) and English (`en`) translations for `ListingForm` and `MyListingsPage` | P2-D2 |
-| **P2-M1** | **Lawgaw** | Price Range Filtration | Add `min_price` and `max_price` (ETB) query parameters to `GET /api/v1/listings` with server-side validation (`min_price >= 0`, `max_price >= min_price`) and Pytest coverage | v1.0 baseline |
-| **P2-M2** | **Lawgaw** | Price Range, Badge & Chapa UI | Add Min/Max Price (ETB) inputs to `FilterPanel.jsx`, render `<VerifiedBadge />` on seller cards in `BrowsePage.jsx` / `ListingDetailPage.jsx`, add **Pay with Chapa** checkout button + `/payment/callback` status view, and add Amharic translations for Marketplace & Legal pages | P2-M1, P2-S2, P2-D1, P2-D2 |
-| **P2-D1** | **Semira** | License Verification | Design and export shared `<VerifiedBadge />` component in `frontend/src/ui/` for licensed sellers | v1.0 baseline |
-| **P2-D2** | **Semira** | Language Toggle (i18n) | Build `frontend/src/i18n/` (`en.json`, `am.json`, `I18nProvider`, `useTranslation`) with `localStorage` persistence and an `EN | አማ` header toggle in `Layout` + Amharic translations for shared UI and Giveaways | v1.0 baseline |
-| **P2-E1** | **Zufan** | QA & i18n | Add Amharic translations for `ExchangePanel` and `MyExchangesPage`; write Phase II QA tests for price-range filtering, verification approval, and Chapa payment concurrency/idempotency | P2-D2, P2-M1, P2-N1, P2-S2 |
-| **P2-Y1** | **Yostina** | Notifications & i18n | Add notification types (`verification_approved`, `verification_rejected`, `payment_received`, `payment_completed`) to `notify()` and add Amharic translations for Messaging & Notifications | v1.0 baseline, P2-D2 |
-| **P2-K1** | **Kedist** | Social i18n & Docs | Add Amharic translations for `CommunityFeed` and `CommentsSection`, and update `docs/SRS Document.md` for Phase II requirements (verification, i18n, price range, Chapa developer-mode payments) | P2-D2 |
-
-### Phase II Build Order
-
-1. **Start immediately in parallel:** `P2-S1` (Solomon — migrations & Chapa config), `P2-M1` (Lawgaw — price range backend), `P2-D1` (Semira — VerifiedBadge UI), `P2-D2` (Semira — i18n framework & toggle), `P2-Y1` (Yostina — new notification types), `P2-L1` (Simretemedhn — payment-safe listing lock).
-2. **After `P2-S1`:** `P2-S2` (Solomon — Chapa endpoints/webhook), `P2-S3` (Solomon — OpenAPI & client), `P2-N1` (Natnael — verification backend).
-3. **Frontend & i18n rollout (after `P2-D1`/`P2-D2` and respective backends):** `P2-N2`, `P2-L2`, `P2-M2`, `P2-E1`, `P2-K1`.
-
-### Future Improvement Areas (Phase II+ Backlog)
-
-In addition to the active Phase II tasks above, the following prioritized feature areas are queued for subsequent Phase II+ iterations:
-
-| Priority | Feature Area | Tentative Owner(s) | Scope for Phase II+ |
+| ID | Priority Area | Task | Depends on |
 | --- | --- | --- | --- |
-| **1. Trust & Engagement** | Ratings, Verification & Saved Items | **Natnael, Lawgaw & Semira** | Add `ratings` table (`database/schema.sql` Note 6) for post-handover seller/swapper reviews (rating & Verified badge on listing detail), plus Saved / favorites on home/browse |
-| **2. Real-Time & Alerts** | WebSockets, Push & Email/SMS | **Yostina & Natnael** | Replace 5s/30s polling with WebSockets for instant chat, typing/online status, browser push notifications, and email/SMS verification & alerts |
-| **3. Commerce** | Payments & Escrow | **Solomon, Simretemedhn & Lawgaw** | Expand Chapa developer-mode checkout to local payment gateways (Telebirr, CBE Birr, Chapa) with optional escrow release on handover confirmation |
-| **4. Logistics** | Delivery & Pickup Tracking | **Simretemedhn & Lawgaw** | In-app delivery requests, neighborhood/city pickup-point selection, and handover tracking |
-| **5. Intelligence** | Valuation & Recommendations | **Lawgaw** | Suggested fair-price ranges from past sales, personalized "For You" feed, and saved-search alerts |
-| **6. Advanced Swaps** | Multi-Party Exchanges | **Zufan** | Support 3+ user circular swap chains when 2-way matches aren't available |
-| **7. Scale & Reach** | Cloudflare R2 + Mobile Apps | **Solomon, Semira & Kedist** | Move media off PostgreSQL `stored_media` to R2/CDN, add Amharic/Oromo localization, and build native Android/iOS apps |
+| **P2-N1** | 1 | Implement seller license verification (`POST /me/verification`, `GET /me/verification`, `GET /admin/verifications`, approve/reject endpoints) and expose `is_verified` + average `rating` on `PublicUser`, `MeUser`, and `OwnerCard` | P2-S1, Y2 |
+| **P2-N2** | 1 | Implement post-handover `ratings` endpoints (`POST /ratings`, `GET /users/{user_id}/ratings`) and enforce verified/rating checks; add license upload & verification review UI in `ProfilePage.jsx` and `AdminDashboard.jsx` | P2-N1, P2-D1 |
+| **P2-N3** | 2, 7 | Add email/SMS OTP verification on registration and forgot-password flow; add Amharic/Oromo translations for Auth, Profile, and Admin screens | P2-D2 |
+
+#### Simretemedhn (`listings/`)
+
+| ID | Priority Area | Task | Depends on |
+| --- | --- | --- | --- |
+| **P2-L1** | 3 | Extend `set_listing_status` so payment/escrow verification atomically locks the `sale` listing (`FOR UPDATE`), marks `closed_reason = 'sold'`, and prevents double-purchase | P2-S1 |
+| **P2-L2** | 4 | Add campus/city pickup-point selection, in-app delivery request fields, and handover tracking endpoints/UI on listings | P2-S1 |
+| **P2-L3** | 7 | Add Amharic/Oromo translations for `ListingForm` and `MyListingsPage` | P2-D2 |
+
+#### Lawgaw (`marketplace/`)
+
+| ID | Priority Area | Task | Depends on |
+| --- | --- | --- | --- |
+| **P2-M1** | Filter, 1, 5 | Add `min_price` & `max_price` (ETB) query parameters on `GET /api/v1/listings`, `POST/DELETE /listings/{id}/save` + `GET /me/saved` (Saved / favorites), fair-price valuation hints, "For You" feed, and saved-search alerts | P2-S1 |
+| **P2-M2** | Filter, 1, 3, 4, 7 | Add Min/Max Price inputs in `FilterPanel.jsx`, `<VerifiedBadge />` + 4.9 rating display on `ListingDetailPage.jsx`, Save button on `Home`/`BrowsePage.jsx`, **Pay with Chapa** checkout + `/payment/callback` flow, pickup/delivery selector, and Amharic/Oromo translations for Marketplace & Legal pages | P2-M1, P2-S2, P2-D1, P2-D2 |
+
+#### Semira (`giveaways/`, `frontend/src/ui/`)
+
+| ID | Priority Area | Task | Depends on |
+| --- | --- | --- | --- |
+| **P2-D1** | 1 | Design and export shared `<VerifiedBadge />`, `<RatingStars />`, and `<SaveHeartButton />` components in `frontend/src/ui/` matching `1 Home.png` and `2 Listing detail.png` | v1.0 baseline |
+| **P2-D2** | 7 | Build `frontend/src/i18n/` (`en.json`, `am.json`, `om.json`, `I18nProvider`, `useTranslation`) with `localStorage` persistence and an `EN | አማ` header toggle in `Layout` + translations for shared UI and Giveaways | v1.0 baseline |
+
+#### Zufan (`exchanges/`, QA & test plan)
+
+| ID | Priority Area | Task | Depends on |
+| --- | --- | --- | --- |
+| **P2-E1** | 6 | Design and implement 3+ user circular swap-chain matching (`multi-party exchanges`) with atomic multi-listing locking | v1.0 baseline |
+| **P2-E2** | All | Add Amharic/Oromo translations for `ExchangePanel` and `MyExchangesPage`; write Phase II QA tests for price-range filtering, license verification, ratings, Chapa payment/escrow concurrency, and multi-party swap cycles | P2-D2, P2-M1, P2-N1, P2-S2, P2-E1 |
+
+#### Yostina (`messaging/` & notifications)
+
+| ID | Priority Area | Task | Depends on |
+| --- | --- | --- | --- |
+| **P2-Y1** | 2 | Replace 5s/30s polling with WebSockets for instant chat, typing/online status, and browser push notifications; add email/SMS alert hooks and new notification types (`verification_approved`, `verification_rejected`, `payment_received`, `payment_completed`, `saved_search_match`) | v1.0 baseline |
+| **P2-Y2** | 7 | Add Amharic/Oromo translations for Messaging and Notifications screens | P2-D2 |
+
+#### Kedist (`social/`, docs, mobile/coordination)
+
+| ID | Priority Area | Task | Depends on |
+| --- | --- | --- | --- |
+| **P2-K1** | 7 | Add Amharic/Oromo translations for `CommunityFeed` and `CommentsSection`, update `docs/SRS Document.md` for all Phase II features, and lead native Android/iOS mobile app evaluation & coordination | P2-D2 |
+
+### 16.3 Phase II Build Order
+
+1. **Immediate Wave (Start in parallel):** `P2-S1` (Solomon — migrations & Chapa config), `P2-M1` (Lawgaw — price range + saved items backend), `P2-D1` (Semira — VerifiedBadge/Rating/Save UI), `P2-D2` (Semira — Amharic/English i18n framework & toggle), `P2-L1` (Simretemedhn — payment-safe listing lock).
+2. **Core Wave (After `P2-S1`):** `P2-S2` (Solomon — Chapa developer-mode checkout/webhook), `P2-S3` (Solomon — R2 storage + OpenAPI/client), `P2-N1` & `P2-N2` (Natnael — verification & ratings), `P2-Y1` (Yostina — WebSockets, push & notification types).
+3. **Feature & Localization Rollout:** `P2-M2`, `P2-L2`, `P2-L3`, `P2-N3`, `P2-E1`, `P2-E2`, `P2-Y2`, `P2-K1`.
