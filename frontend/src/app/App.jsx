@@ -18,6 +18,8 @@ import {
   configureExchangesApi,
 } from "../features/exchanges";
 import { CommentsSection, CommunityFeed, configureSocialApi } from "../features/social";
+import { ProfilePage, configureUsersApi } from "../features/users";
+import { AdminDashboard, ReportButton, configureAdminApi } from "../features/admin";
 import GiveawayPanel from "../features/giveaways/GiveawayPanel";
 import {
   ConversationList,
@@ -27,6 +29,7 @@ import {
   UnreadBadge,
   configureMessagingApi,
 } from "../features/messaging";
+import { LegalPage } from "./LegalPage";
 
 import "./app.css";
 
@@ -76,6 +79,14 @@ configureExchangesApi({
   getToken: () => currentToken,
   onUnauthorized: () => unauthorizedHandler?.(),
 });
+configureUsersApi({
+  baseUrl: "/api/v1",
+  getToken: () => currentToken,
+});
+configureAdminApi({
+  baseUrl: "/api/v1",
+  getToken: () => currentToken,
+});
 
 async function apiJson(method, path, body) {
   const headers = { Accept: "application/json" };
@@ -100,11 +111,16 @@ function AuthModal({ open, onClose, onAuthenticated }) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (mode === "register" && !agreedToTerms) {
+      setError("Please agree to the Terms of Service and Privacy Policy to create an account.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -116,6 +132,7 @@ function AuthModal({ open, onClose, onAuthenticated }) {
       const auth = await apiJson("POST", endpoint, payload);
       onAuthenticated(auth);
       setPassword("");
+      setAgreedToTerms(false);
       onClose();
     } catch (err) {
       setError(err.message);
@@ -185,6 +202,37 @@ function AuthModal({ open, onClose, onAuthenticated }) {
             }
             required
           />
+          {mode === "register" && (
+            <label className="app-checkbox-row">
+              <input
+                type="checkbox"
+                checked={agreedToTerms}
+                onChange={(e) => setAgreedToTerms(e.target.checked)}
+                required
+              />
+              <span>
+                I agree to the{" "}
+                <a
+                  href="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="app-inline-link"
+                >
+                  Terms of Service
+                </a>{" "}
+                and{" "}
+                <a
+                  href="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="app-inline-link"
+                >
+                  Privacy Policy
+                </a>
+                .
+              </span>
+            </label>
+          )}
           {error && (
             <p role="alert" className="app-error">
               {error}
@@ -209,7 +257,12 @@ export default function App() {
   const [token, setToken] = useState(currentToken);
   const [areas, setAreas] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [view, setView] = useState("browse");
+  const [view, setView] = useState(() => {
+    const path = window.location.pathname.replace(/\/+$/, "");
+    if (path === "/privacy") return "privacy";
+    if (path === "/terms") return "terms";
+    return "browse";
+  });
   const [selectedListingId, setSelectedListingId] = useState(null);
   const [activeConversation, setActiveConversation] = useState(null);
   const [browseVersion, setBrowseVersion] = useState(0);
@@ -230,7 +283,9 @@ export default function App() {
       view === "messages" ||
       view === "notifications" ||
       view === "exchanges" ||
-      view === "my-listings"
+      view === "my-listings" ||
+      view === "profile" ||
+      view === "admin"
     ) {
       setView("browse");
     }
@@ -423,6 +478,24 @@ export default function App() {
               Messages
             </button>
             {isAuthenticated && (
+              <button
+                type="button"
+                className={`app-tab ${view === "profile" ? "app-tab--active" : ""}`}
+                onClick={() => setView("profile")}
+              >
+                Profile
+              </button>
+            )}
+            {user?.role === "admin" && (
+              <button
+                type="button"
+                className={`app-tab ${view === "admin" ? "app-tab--active" : ""}`}
+                onClick={() => setView("admin")}
+              >
+                Admin
+              </button>
+            )}
+            {isAuthenticated && (
               <div style={{ marginLeft: "auto" }}>
                 <UnreadBadge
                   key={`badge-${userKey}`}
@@ -597,6 +670,17 @@ export default function App() {
                   onRequireLogin={requireLogin}
                 />
               )}
+              renderReportButton={(listing) =>
+                listing.owner.id !== user?.id ? (
+                  <ReportButton
+                    targetType="listing"
+                    targetId={listing.id}
+                    isAuthenticated={isAuthenticated}
+                    onRequireAuth={requireLogin}
+                    label="Report listing"
+                  />
+                ) : null
+              }
             />
           )}
 
@@ -659,6 +743,44 @@ export default function App() {
                 onBack={() => setView("messages")}
               />
             </div>
+          )}
+
+          {view === "profile" && isAuthenticated && (
+            <ProfilePage
+              key={`profile-${userKey}`}
+              currentUser={user}
+              areas={areas}
+              onUserUpdated={(updated) => setUser(updated)}
+              onNavigate={(target) => setView(target)}
+              onBack={() => setView("browse")}
+              renderReportButton={({ targetType, targetId, label }) => (
+                <ReportButton
+                  targetType={targetType}
+                  targetId={targetId}
+                  isAuthenticated={isAuthenticated}
+                  onRequireAuth={requireLogin}
+                  label={label}
+                />
+              )}
+            />
+          )}
+
+          {view === "admin" && user?.role === "admin" && (
+            <AdminDashboard
+              key={`admin-${userKey}`}
+              onCategoriesChanged={() => {
+                apiJson("GET", "/categories")
+                  .then((catRows) => setCategories(catRows))
+                  .catch(() => {});
+              }}
+            />
+          )}
+
+          {(view === "privacy" || view === "terms") && (
+            <LegalPage
+              doc={view}
+              onBack={() => setView("browse")}
+            />
           )}
 
           <footer className="app-footer">
@@ -777,6 +899,27 @@ export default function App() {
               <p className="app-footer-copy">
                 © {new Date().getFullYear()} YeneGebeya Community Marketplace
               </p>
+              <div className="app-footer-legal">
+                <a
+                  href="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="app-footer-hyperlink"
+                >
+                  Privacy Policy
+                </a>
+                <span className="app-footer-copy" aria-hidden="true">
+                  ·
+                </span>
+                <a
+                  href="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="app-footer-hyperlink"
+                >
+                  Terms of Service
+                </a>
+              </div>
               <p className="app-footer-copy">
                 Built for local buying, giving away, and swapping
               </p>

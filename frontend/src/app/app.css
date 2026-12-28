@@ -311,6 +311,100 @@
   font-size: var(--yg-font-size-xs, 0.75rem);
 }
 
+.app-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app-footer-hyperlink {
+  color: var(--yg-primary, #b4411f);
+  font-size: var(--yg-font-size-xs, 0.75rem);
+  font-weight: var(--yg-font-weight-medium, 500);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.app-footer-hyperlink:hover {
+  opacity: 0.85;
+}
+
+.app-checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: var(--yg-font-size-sm, 0.875rem);
+  line-height: 1.45;
+  color: var(--yg-text, #1b1b1f);
+  cursor: pointer;
+}
+
+.app-checkbox-row input[type="checkbox"] {
+  margin-top: 0.2rem;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--yg-primary, #b4411f);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.app-inline-link {
+  color: var(--yg-primary, #b4411f);
+  font-weight: var(--yg-font-weight-medium, 500);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.app-legal-page {
+  display: grid;
+  gap: 1rem;
+}
+
+.app-legal-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app-legal-content {
+  display: grid;
+  gap: 0.75rem;
+  font-size: var(--yg-font-size-md, 0.96rem);
+  line-height: 1.65;
+  color: var(--yg-text, #1b1b1f);
+}
+
+.app-legal-title {
+  margin: 0;
+  font-size: 1.65rem;
+}
+
+.app-legal-content h2 {
+  margin: 0.75rem 0 0;
+  font-size: 1.1rem;
+}
+
+.app-legal-content p,
+.app-legal-content li {
+  margin: 0;
+  color: var(--yg-text-secondary, #5b5b63);
+}
+
+.app-legal-content ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.app-legal-updated {
+  font-size: var(--yg-font-size-xs, 0.75rem);
+  font-weight: var(--yg-font-weight-medium, 500);
+}
+
 /* Bridge Y4 messaging placeholder classes to D1 design tokens */
 .yg-input {
   border: 1px solid var(--yg-border-field, #cfc8bb);

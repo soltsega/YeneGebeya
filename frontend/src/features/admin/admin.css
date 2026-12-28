@@ -1,0 +1,111 @@
+.yg-admin-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.yg-admin-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.yg-admin-header h1 {
+  margin: 0;
+  font-size: 1.45rem;
+}
+
+.yg-admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.yg-admin-tab {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #e6dccf);
+  background: var(--surface, #fffdf9);
+  color: var(--ink, #1b1b1f);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.yg-admin-tab.is-active {
+  background: var(--accent, #b4411f);
+  border-color: var(--accent, #b4411f);
+  color: #fff;
+}
+
+.yg-admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.yg-admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.yg-admin-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface, #fffdf9);
+  border: 1px solid var(--border, #e6dccf);
+  border-radius: 14px;
+}
+
+.yg-admin-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 220px;
+  flex: 1;
+}
+
+.yg-admin-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--ink-muted, #5c574f);
+}
+
+.yg-admin-preview {
+  display: flex;
+  gap: 14px;
+  padding: 12px;
+  background: var(--surface-alt, #f7f2e9);
+  border-radius: 12px;
+  align-items: flex-start;
+}
+
+.yg-admin-preview img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.yg-admin-actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.yg-report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
