@@ -9,7 +9,12 @@ Every "inform the user" in the SRS is a call to `notify()` (implementation brief
 ```python
 from app.modules.messaging.service import notify
 
-notify(db, user_id=proposal.owner_id, type="exchange_proposed", link=f"/exchanges/{proposal.id}")
+notify(
+    db,
+    user_id=proposal.owner_id,
+    type="exchange_proposed",
+    link=f"/exchanges/{proposal.id}",
+)
 ```
 
 - `type` must be one of `NOTIFICATION_TYPES` in `models.py`; it matches the database CHECK constraint and `NotificationOut.type` in `docs/openapi.json`. Unknown types raise `ValueError`.

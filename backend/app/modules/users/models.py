@@ -1,4 +1,3 @@
-
 """ORM mapping for the users table in database/schema.sql."""
 
 from datetime import datetime
@@ -60,9 +59,7 @@ class User(UsersBase):
         nullable=False,
         server_default=text("0"),
     )
-    locked_until: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True)
-    )
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -71,6 +68,5 @@ class User(UsersBase):
     )
 
     failed_login_window_start: Mapped[datetime | None] = mapped_column(
-    DateTime(timezone=True)
+        DateTime(timezone=True)
     )
-

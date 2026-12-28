@@ -30,7 +30,9 @@ def _user_cards(db: Session, user_ids: Iterable[int]) -> dict[int, OwnerCard]:
             refs.users.c.photo_path,
             refs.areas.c.name.label("area"),
         )
-        .select_from(refs.users.outerjoin(refs.areas, refs.users.c.area_id == refs.areas.c.id))
+        .select_from(
+            refs.users.outerjoin(refs.areas, refs.users.c.area_id == refs.areas.c.id)
+        )
         .where(refs.users.c.id.in_(ids))
     ).all()
     return {
@@ -79,15 +81,13 @@ def list_listing_comments(
     total = int(
         db.scalar(select(func.count()).select_from(Comment).where(*conditions)) or 0
     )
-    rows = (
-        db.scalars(
-            select(Comment)
-            .where(*conditions)
-            .order_by(Comment.created_at.asc(), Comment.id.asc())
-            .offset((page - 1) * page_size)
-            .limit(page_size)
-        ).all()
-    )
+    rows = db.scalars(
+        select(Comment)
+        .where(*conditions)
+        .order_by(Comment.created_at.asc(), Comment.id.asc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).all()
     authors = _user_cards(db, [c.author_id for c in rows])
     return [_comment_out(c, authors[c.author_id]) for c in rows], total
 
@@ -117,9 +117,7 @@ def list_posts(
     db: Session, page: int = 1, page_size: int = 20
 ) -> tuple[list[PostOut], int]:
     total = int(
-        db.scalar(
-            select(func.count()).select_from(Post).where(Post.removed.is_(False))
-        )
+        db.scalar(select(func.count()).select_from(Post).where(Post.removed.is_(False)))
         or 0
     )
     rows = db.scalars(
@@ -206,9 +204,7 @@ def list_post_comments(
     return [_comment_out(c, authors[c.author_id]) for c in rows], total
 
 
-def add_post_comment(
-    db: Session, user_id: int, post_id: int, body: str
-) -> CommentOut:
+def add_post_comment(db: Session, user_id: int, post_id: int, body: str) -> CommentOut:
     post = _active_post(db, post_id)
     text = body.strip()
     if not text:

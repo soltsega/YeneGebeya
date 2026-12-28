@@ -123,7 +123,7 @@ def _load_user(db: Session, user_id: int) -> AuthenticatedUser | None:
 
 def optional_user(
     request: Request,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db),  # noqa: B008
 ) -> AuthenticatedUser | None:
     token = _extract_bearer(request)
     if not token:
@@ -139,7 +139,7 @@ def optional_user(
 
 def require_user(
     request: Request,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db),  # noqa: B008
 ) -> AuthenticatedUser:
     token = _extract_bearer(request)
     if not token:

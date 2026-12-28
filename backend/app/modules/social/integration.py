@@ -58,7 +58,9 @@ def save_post_image(upload: UploadFile) -> str:
     if not data:
         raise InvalidInput("Uploaded image is empty.")
 
-    base_dir = Path(os.environ.get("LOCAL_STORAGE_DIR", auth_settings.local_storage_dir))
+    base_dir = Path(
+        os.environ.get("LOCAL_STORAGE_DIR", auth_settings.local_storage_dir)
+    )
     try:
         storage_dir = base_dir / "posts"
         storage_dir.mkdir(parents=True, exist_ok=True)

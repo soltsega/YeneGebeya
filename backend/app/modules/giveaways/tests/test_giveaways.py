@@ -1,4 +1,3 @@
-
 from sqlalchemy import text
 
 
@@ -24,17 +23,21 @@ def test_express_interest_and_notify_owner(
     assert response.json()["selected"] is False
     assert response.json()["user"]["id"] == interested_id
 
-    notification = db.execute(
-        text(
-            """
+    notification = (
+        db.execute(
+            text(
+                """
             SELECT recipient_id, type, link
             FROM notifications
             WHERE recipient_id = :owner_id
               AND type = 'giveaway_interest'
             """
-        ),
-        {"owner_id": owner_id},
-    ).mappings().one()
+            ),
+            {"owner_id": owner_id},
+        )
+        .mappings()
+        .one()
+    )
 
     assert notification["recipient_id"] == owner_id
     assert notification["link"] == f"/listings/{listing_id}"

@@ -124,7 +124,9 @@ def make_user(db: Session, refs_data: SimpleNamespace) -> Callable[..., int]:
 
 @pytest.fixture
 def make_listing(db: Session, refs_data: SimpleNamespace) -> Callable[..., int]:
-    def factory(owner_id: int, title: str = "Calculus book", removed: bool = False) -> int:
+    def factory(
+        owner_id: int, title: str = "Calculus book", removed: bool = False
+    ) -> int:
         return db.execute(
             text(
                 """

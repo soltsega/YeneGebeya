@@ -71,9 +71,7 @@ def test_repository_uses_select_for_update():
             return None
 
     get_user_by_email_for_update(CapturingSession(), "student@aau.edu.et")
-    compiled = str(
-        captured["statement"].compile(dialect=postgresql.dialect())
-    )
+    compiled = str(captured["statement"].compile(dialect=postgresql.dialect()))
     assert "FOR UPDATE" in compiled
 
 
@@ -223,9 +221,7 @@ def test_unknown_email_uses_generic_error_message():
         )
 
     with pytest.raises(InvalidCredentialsError) as wrong_pw_exc:
-        authenticate_user(
-            FakeSession(user), user.email, "WrongPass123", now=now
-        )
+        authenticate_user(FakeSession(user), user.email, "WrongPass123", now=now)
 
     assert missing_exc.value.status_code == 401
     assert missing_exc.value.code == "INVALID_CREDENTIALS"

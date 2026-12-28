@@ -20,9 +20,7 @@ from .models import GiveawayInterest
 
 def _get_listing(db: Session, listing_id: int) -> Listing:
     listing = db.scalar(
-        select(Listing)
-        .where(Listing.id == listing_id)
-        .with_for_update()
+        select(Listing).where(Listing.id == listing_id).with_for_update()
     )
 
     if listing is None or listing.removed:
@@ -152,9 +150,7 @@ def withdraw_interest(
     )
 
     if interest is None:
-        raise InvalidGiveawayAction(
-            "You have not expressed interest in this giveaway."
-        )
+        raise InvalidGiveawayAction("You have not expressed interest in this giveaway.")
 
     if interest.selected or listing.status == "reserved":
         raise InvalidGiveawayAction(
@@ -182,10 +178,7 @@ def list_interests(
         .order_by(GiveawayInterest.created_at.desc())
     ).all()
 
-    return [
-        _interest_response(db, interest)
-        for interest in interests
-    ]
+    return [_interest_response(db, interest) for interest in interests]
 
 
 def select_recipient(
@@ -213,9 +206,7 @@ def select_recipient(
         )
 
     if interest.selected:
-        raise InvalidGiveawayAction(
-            "A recipient has already been selected."
-        )
+        raise InvalidGiveawayAction("A recipient has already been selected.")
 
     interest.selected = True
     db.flush()
@@ -257,9 +248,7 @@ def mark_handed_over(
     )
 
     if selected is None:
-        raise InvalidGiveawayAction(
-            "No recipient has been selected for this giveaway."
-        )
+        raise InvalidGiveawayAction("No recipient has been selected for this giveaway.")
 
     updated = set_listing_status(
         db,
@@ -291,9 +280,7 @@ def cancel_selection(
     _require_owner(listing, owner_id)
 
     if listing.status != "reserved":
-        raise InvalidGiveawayAction(
-            "There is no active recipient selection to cancel."
-        )
+        raise InvalidGiveawayAction("There is no active recipient selection to cancel.")
 
     selected = db.scalar(
         select(GiveawayInterest)
@@ -305,9 +292,7 @@ def cancel_selection(
     )
 
     if selected is None:
-        raise InvalidGiveawayAction(
-            "No selected recipient was found."
-        )
+        raise InvalidGiveawayAction("No selected recipient was found.")
 
     selected.selected = False
     db.flush()

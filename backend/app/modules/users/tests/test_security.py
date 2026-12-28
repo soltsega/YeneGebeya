@@ -1,4 +1,3 @@
-
 import pytest
 
 from app.modules.users.security import (
@@ -11,9 +10,9 @@ from app.modules.users.security import (
 @pytest.mark.parametrize(
     "password",
     [
-        "abc123",       # Too short
-        "abcdefgh",    # No number
-        "12345678",    # No letter
+        "abc123",  # Too short
+        "abcdefgh",  # No number
+        "12345678",  # No letter
         "abcdefgh" + "1" * 57,  # More than 64 characters
     ],
 )

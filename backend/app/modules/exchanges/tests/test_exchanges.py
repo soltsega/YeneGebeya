@@ -82,7 +82,11 @@ def test_propose_accept_closes_competing_and_both_confirm_completes(
             {"t": target, "o1": offer1, "o2": offer2},
         ).all()
     )
-    assert statuses == {target: "unavailable", offer1: "unavailable", offer2: "available"}
+    assert statuses == {
+        target: "unavailable",
+        offer1: "unavailable",
+        offer2: "available",
+    }
 
 
 def test_accept_then_cancel_releases_listings_and_withdraw_reject(

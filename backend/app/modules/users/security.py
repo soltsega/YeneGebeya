@@ -1,4 +1,3 @@
-
 """Password validation and secure password hashing."""
 
 from argon2 import PasswordHasher
