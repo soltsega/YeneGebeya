@@ -297,3 +297,16 @@ Phase II adds four features on top of the completed v1.0 baseline: **Seller Lice
 1. **Start immediately in parallel:** `P2-S1` (Solomon — migrations & Chapa config), `P2-M1` (Lawgaw — price range backend), `P2-D1` (Semira — VerifiedBadge UI), `P2-D2` (Semira — i18n framework & toggle), `P2-Y1` (Yostina — new notification types), `P2-L1` (Simretemedhn — payment-safe listing lock).
 2. **After `P2-S1`:** `P2-S2` (Solomon — Chapa endpoints/webhook), `P2-S3` (Solomon — OpenAPI & client), `P2-N1` (Natnael — verification backend).
 3. **Frontend & i18n rollout (after `P2-D1`/`P2-D2` and respective backends):** `P2-N2`, `P2-L2`, `P2-M2`, `P2-E1`, `P2-K1`.
+
+### Future Improvement Areas (Phase II+ Backlog)
+
+In addition to the active Phase II tasks above, the following improvement areas from Section 1 and the v1.0 review are queued for subsequent iterations:
+
+| ID | Tentative Owner | Area | Scope |
+| --- | --- | --- | --- |
+| **F1** | **Solomon** | Cloud Media Storage (R2) | Wire Cloudflare R2 in `core/storage.py` so uploaded listing/profile images persist across Render deploys and re-seed with real product photos |
+| **F2** | **Yostina** | Real-Time Messaging (WebSockets) | Upgrade `messaging/` from 10s/30s polling to WebSocket channels for instant chat delivery and live unread badge updates |
+| **F3** | **Natnael** | Email / SMS Verification & Password Reset | Add OTP email/SMS verification on registration and a self-service forgot-password / reset-password flow |
+| **F4** | **Simretemedhn & Lawgaw** | Delivery & Price Valuation | Add optional local courier/delivery tracking on orders and suggested ETB price ranges based on category and condition |
+| **F5** | **Lawgaw & Zufan** | Recommendations & Multi-Party Exchanges | Personalized marketplace recommendations and multi-party swap cycle matching |
+| **F6** | **Semira & Kedist** | PWA / Native Mobile & Accessibility | Installable PWA support, offline caching for browse views, and native mobile wrapper evaluation |
