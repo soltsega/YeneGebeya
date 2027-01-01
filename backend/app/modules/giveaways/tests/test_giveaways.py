@@ -1,4 +1,5 @@
 
+import pytest
 from sqlalchemy import text
 
 
@@ -293,4 +294,194 @@ def test_owner_can_cancel_selection(
 
     assert response.status_code == 200
     assert response.json()["status"] == "available"
+    assert selected is False
+
+
+def test_non_owner_cannot_select_recipient(
+    client,
+    make_user,
+    make_giveaway,
+    as_user,
+):
+    owner_id = make_user("Owner")
+    interested_id = make_user("Interested User")
+    intruder_id = make_user("Intruder")
+    listing_id = make_giveaway(owner_id)
+
+    client.post(
+        f"/api/v1/listings/{listing_id}/interest",
+        json={},
+        headers=as_user(interested_id),
+    )
+
+    response = client.post(
+        f"/api/v1/listings/{listing_id}/select-recipient",
+        json={"user_id": interested_id},
+        headers=as_user(intruder_id),
+    )
+
+    assert response.status_code == 403
+
+
+def test_only_owner_can_handover_or_cancel(
+    client,
+    make_user,
+    make_giveaway,
+    as_user,
+):
+    owner_id = make_user("Owner")
+    interested_id = make_user("Interested User")
+    intruder_id = make_user("Intruder")
+    listing_id = make_giveaway(owner_id)
+
+    client.post(
+        f"/api/v1/listings/{listing_id}/interest",
+        json={},
+        headers=as_user(interested_id),
+    )
+    client.post(
+        f"/api/v1/listings/{listing_id}/select-recipient",
+        json={"user_id": interested_id},
+        headers=as_user(owner_id),
+    )
+
+    handover = client.post(
+        f"/api/v1/listings/{listing_id}/handover",
+        headers=as_user(intruder_id),
+    )
+    cancellation = client.post(
+        f"/api/v1/listings/{listing_id}/cancel-selection",
+        headers=as_user(intruder_id),
+    )
+
+    assert handover.status_code == 403
+    assert cancellation.status_code == 403
+
+
+def test_second_selection_is_rejected_after_reservation(
+    client,
+    make_user,
+    make_giveaway,
+    as_user,
+):
+    owner_id = make_user("Owner")
+    first_id = make_user("First Interested User")
+    second_id = make_user("Second Interested User")
+    listing_id = make_giveaway(owner_id)
+
+    client.post(
+        f"/api/v1/listings/{listing_id}/interest",
+        json={},
+        headers=as_user(first_id),
+    )
+    client.post(
+        f"/api/v1/listings/{listing_id}/interest",
+        json={},
+        headers=as_user(second_id),
+    )
+
+    first = client.post(
+        f"/api/v1/listings/{listing_id}/select-recipient",
+        json={"user_id": first_id},
+        headers=as_user(owner_id),
+    )
+    second = client.post(
+        f"/api/v1/listings/{listing_id}/select-recipient",
+        json={"user_id": second_id},
+        headers=as_user(owner_id),
+    )
+
+    assert first.status_code == 200
+    assert second.status_code == 409
+    assert second.json()["error"]["code"] == "ITEM_NOT_AVAILABLE"
+
+
+def test_cancel_allows_another_recipient_to_be_selected(
+    client,
+    make_user,
+    make_giveaway,
+    as_user,
+):
+    owner_id = make_user("Owner")
+    first_id = make_user("First Interested User")
+    second_id = make_user("Second Interested User")
+    listing_id = make_giveaway(owner_id)
+
+    for user_id in (first_id, second_id):
+        client.post(
+            f"/api/v1/listings/{listing_id}/interest",
+            json={},
+            headers=as_user(user_id),
+        )
+
+    client.post(
+        f"/api/v1/listings/{listing_id}/select-recipient",
+        json={"user_id": first_id},
+        headers=as_user(owner_id),
+    )
+    cancellation = client.post(
+        f"/api/v1/listings/{listing_id}/cancel-selection",
+        headers=as_user(owner_id),
+    )
+    reselection = client.post(
+        f"/api/v1/listings/{listing_id}/select-recipient",
+        json={"user_id": second_id},
+        headers=as_user(owner_id),
+    )
+
+    assert cancellation.status_code == 200
+    assert cancellation.json()["status"] == "available"
+    assert reselection.status_code == 200
+    assert reselection.json()["status"] == "reserved"
+
+
+def test_selection_notification_failure_rolls_back_status_and_selection(
+    client,
+    db,
+    make_user,
+    make_giveaway,
+    as_user,
+    monkeypatch,
+):
+    owner_id = make_user("Owner")
+    interested_id = make_user("Interested User")
+    listing_id = make_giveaway(owner_id)
+
+    client.post(
+        f"/api/v1/listings/{listing_id}/interest",
+        json={},
+        headers=as_user(interested_id),
+    )
+
+    from app.modules.giveaways import service
+
+    def fail_notification(*args, **kwargs):
+        raise RuntimeError("notification failed")
+
+    monkeypatch.setattr(service, "notify", fail_notification)
+
+    with pytest.raises(RuntimeError, match="notification failed"):
+        client.post(
+            f"/api/v1/listings/{listing_id}/select-recipient",
+            json={"user_id": interested_id},
+            headers=as_user(owner_id),
+        )
+
+    listing_status = db.execute(
+        text("SELECT status FROM listings WHERE id = :listing_id"),
+        {"listing_id": listing_id},
+    ).scalar_one()
+    selected = db.execute(
+        text(
+            """
+            SELECT selected
+            FROM giveaway_interests
+            WHERE listing_id = :listing_id
+              AND user_id = :user_id
+            """
+        ),
+        {"listing_id": listing_id, "user_id": interested_id},
+    ).scalar_one()
+
+    assert listing_status == "available"
     assert selected is False

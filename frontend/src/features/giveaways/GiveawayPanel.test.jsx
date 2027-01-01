@@ -67,10 +67,13 @@ describe("GiveawayPanel", () => {
     const api = {
       listInterests: jest
         .fn()
-        .mockResolvedValue([
+        .mockResolvedValueOnce([
           { id: 1, user_id: 20, note: "I study at 6 Kilo", selected: false },
+        ])
+        .mockResolvedValueOnce([
+          { id: 1, user_id: 20, note: "I study at 6 Kilo", selected: true },
         ]),
-      selectRecipient: jest.fn().mockResolvedValue({ user_id: 20, selected: true }),
+      selectRecipient: jest.fn().mockResolvedValue({ id: 1, status: "reserved", closed_reason: null }),
     };
     render(
       <GiveawayPanel
@@ -227,6 +230,7 @@ describe("GiveawayPanel", () => {
       />,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Cancel selection" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(api.cancelSelection).toHaveBeenCalledWith(1, undefined));
   });
 
@@ -245,6 +249,7 @@ describe("GiveawayPanel", () => {
       />,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Mark as given" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
     expect(await screen.findByText("Giveaway completed")).toBeVisible();
   });
 
@@ -253,8 +258,11 @@ describe("GiveawayPanel", () => {
     const api = {
       listInterests: jest
         .fn()
-        .mockResolvedValue([
+        .mockResolvedValueOnce([
           { id: 1, user_id: 20, note: "I need it", selected: false },
+        ])
+        .mockResolvedValueOnce([
+          { id: 1, user_id: 20, note: "I need it", selected: true },
         ]),
       selectRecipient: jest.fn(
         () =>

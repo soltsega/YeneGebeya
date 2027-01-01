@@ -1,0 +1,36 @@
+.yg-rating-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--yg-space-2);
+  min-width: 0;
+  color: var(--yg-text-secondary);
+  font-size: var(--yg-font-size-sm);
+}
+
+.yg-rating-stars__stars {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.yg-rating-stars__star,
+.yg-rating-stars__star svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.yg-rating-stars__star svg {
+  display: block;
+}
+
+.yg-rating-stars__star-empty {
+  fill: var(--yg-border-field);
+}
+
+.yg-rating-stars__star-fill {
+  fill: #d89b2b;
+}
+
+.yg-rating-stars__value {
+  color: var(--yg-text);
+  font-weight: var(--yg-font-weight-semibold);
+}

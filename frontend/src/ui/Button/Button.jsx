@@ -1,4 +1,5 @@
 import "./Button.css";
+import useTranslation from "../../i18n/useTranslation";
 
 export default function Button({
   children,
@@ -13,6 +14,7 @@ export default function Button({
   endIcon,
   ...props
 }) {
+  const { t } = useTranslation();
   const classes = [
     "yg-button",
     `yg-button--${variant}`,
@@ -33,7 +35,7 @@ export default function Button({
     >
       {loading && <span className="yg-button__spinner" aria-hidden="true" />}
       {!loading && startIcon ? <span className="yg-button__icon">{startIcon}</span> : null}
-      <span>{loading ? "Loading..." : children}</span>
+      <span>{loading ? t("ui.loading") : children}</span>
       {!loading && endIcon ? <span className="yg-button__icon">{endIcon}</span> : null}
     </button>
   );

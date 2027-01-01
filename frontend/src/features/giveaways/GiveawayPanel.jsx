@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, FormField } from "../../ui";
+import { Badge, Button, Card, FormField, Modal } from "../../ui";
+import useTranslation from "../../i18n/useTranslation";
 import { giveawayApi } from "./api";
 import GiveawayInterestList from "./GiveawayInterestList";
 import "./GiveawayPanel.css";
@@ -11,15 +12,18 @@ export default function GiveawayPanel({
   accessToken,
   authenticated = false,
   onLogin,
+  onStateChange,
   isOwner = Boolean(viewerActions?.isOwner),
   isSelectedRecipient = Boolean(viewerActions?.isSelectedRecipient),
 }) {
+  const { t } = useTranslation();
   const [interests, setInterests] = useState([]);
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(Boolean(isOwner));
   const [error, setError] = useState("");
   const [busyAction, setBusyAction] = useState("");
   const [handoverCompleted, setHandoverCompleted] = useState(false);
+  const [confirmAction, setConfirmAction] = useState("");
   const [interestRecorded, setInterestRecorded] = useState(
     Boolean(viewerActions?.interest),
   );
@@ -67,6 +71,7 @@ export default function GiveawayPanel({
     await runAction("interest", async () => {
       await api.expressInterest(listing.id, note, accessToken);
       setInterestRecorded(true);
+      onStateChange?.();
     });
   }
 
@@ -74,20 +79,16 @@ export default function GiveawayPanel({
     await runAction("withdraw", async () => {
       await api.withdrawInterest(listing.id, accessToken);
       setInterestRecorded(false);
+      onStateChange?.();
     });
   }
 
   async function selectRecipient(userId) {
     await runAction(`select:${userId}`, async () => {
-      const selected = await api.selectRecipient(listing.id, userId, accessToken);
-
-      setInterests((current) =>
-        current.map((interest) =>
-          interest.user_id === selected.user_id
-            ? { ...interest, selected: true }
-            : { ...interest, selected: false },
-        ),
-      );
+      await api.selectRecipient(listing.id, userId, accessToken);
+      const nextInterests = await api.listInterests(listing.id, accessToken);
+      setInterests(nextInterests);
+      onStateChange?.();
     });
   }
 
@@ -96,6 +97,8 @@ export default function GiveawayPanel({
       await api.handover(listing.id, accessToken);
       setHandoverCompleted(true);
       setInterests([]);
+      setConfirmAction("");
+      onStateChange?.();
     });
   }
 
@@ -106,6 +109,8 @@ export default function GiveawayPanel({
       setInterests((current) =>
         current.map((interest) => ({ ...interest, selected: false })),
       );
+      setConfirmAction("");
+      onStateChange?.();
     });
   }
 
@@ -114,41 +119,81 @@ export default function GiveawayPanel({
   if (listing.removed) {
     return (
       <Card variant="exchange">
-        <strong>Giveaway unavailable</strong>
-        <p>This giveaway is no longer available.</p>
+        <strong>{t("giveaway.giveawayUnavailable")}</strong>
+        <p>{t("giveaway.giveawayNoLongerAvailable")}</p>
       </Card>
     );
   }
 
   if (isOwner) {
     if (loading) {
-      return <p role="status">Loading interested people...</p>;
+      return <p role="status">{t("giveaway.loadingInterestedPeople")}</p>;
     }
 
     if (handoverCompleted || listing.status === "unavailable") {
       return (
         <Card variant="exchange">
-          <strong>Giveaway completed</strong>
-          <p>This giveaway has been marked as given away.</p>
+          <strong>{t("giveaway.completed")}</strong>
+          <p>{t("giveaway.markedGivenAway")}</p>
         </Card>
       );
     }
 
     return (
-      <section className="giveaway-panel" aria-labelledby="giveaway-interests-heading">
-        <h2 id="giveaway-interests-heading">Interested people</h2>
-        <Badge variant="giveaway">Give away</Badge>
+      <>
+        <section className="giveaway-panel" aria-labelledby="giveaway-interests-heading">
+          <h2 id="giveaway-interests-heading">{t("giveaway.interestedPeople")}</h2>
+          <Badge variant="giveaway">{t("giveaway.giveAway")}</Badge>
 
-        <GiveawayInterestList
-          interests={interests}
-          selectedRecipientId={selectedRecipientId}
-          onSelectRecipient={selectRecipient}
-          onHandover={handover}
-          onCancelSelection={cancelSelection}
-          busyAction={busyAction}
-          error={error}
-        />
-      </section>
+          <GiveawayInterestList
+            interests={interests}
+            selectedRecipientId={selectedRecipientId}
+            onSelectRecipient={selectRecipient}
+            onHandover={() => setConfirmAction("handover")}
+            onCancelSelection={() => setConfirmAction("cancel")}
+            busyAction={busyAction}
+            error={error}
+          />
+        </section>
+        <Modal
+          open={Boolean(confirmAction)}
+          title={
+            confirmAction === "handover"
+              ? t("giveaway.confirmHandover")
+              : t("giveaway.confirmCancel")
+          }
+          description={
+            confirmAction === "handover"
+              ? t("giveaway.handoverQuestion")
+              : t("giveaway.cancelQuestion")
+          }
+          onClose={() => setConfirmAction("")}
+          footer={
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => setConfirmAction("")}
+                disabled={Boolean(busyAction)}
+              >
+                {t("giveaway.cancel")}
+              </Button>
+              <Button
+                variant={confirmAction === "cancel" ? "secondary" : "primary"}
+                loading={busyAction === confirmAction}
+                onClick={() =>
+                  confirmAction === "handover" ? handover() : cancelSelection()
+                }
+              >
+                {t("giveaway.confirm")}
+              </Button>
+            </>
+          }
+        >
+          <p>{confirmAction === "handover"
+            ? t("giveaway.handoverQuestion")
+            : t("giveaway.cancelQuestion")}</p>
+        </Modal>
+      </>
     );
   }
 
@@ -156,14 +201,14 @@ export default function GiveawayPanel({
     if (listing.status === "unavailable") {
       return (
         <Card variant="exchange">
-          <strong>Giveaway handover completed</strong>
+          <strong>{t("giveaway.handoverCompleted")}</strong>
         </Card>
       );
     }
     return (
       <Card variant="exchange">
-        <strong>You were selected</strong>
-        <p>Meet in a public place and check the item before handover.</p>
+        <strong>{t("giveaway.selectedRecipient")}</strong>
+        <p>{t("giveaway.safetyNote")}</p>
       </Card>
     );
   }
@@ -173,10 +218,10 @@ export default function GiveawayPanel({
   if (!authenticated) {
     return (
       <Card>
-        <strong>Interested in this giveaway?</strong>
-        <p>Sign in to express interest.</p>
+        <strong>{t("giveaway.interestedPrompt")}</strong>
+        <p>{t("giveaway.signInPrompt")}</p>
         <Button type="button" onClick={onLogin} disabled={!onLogin}>
-          I'm interested
+          {t("giveaway.interested")}
         </Button>
       </Card>
     );
@@ -186,7 +231,7 @@ export default function GiveawayPanel({
     <Card variant="exchange">
       {interestRecorded ? (
         <>
-          <strong>Interest recorded</strong>
+          <strong>{t("giveaway.interestRecorded")}</strong>
 
           <Button
             variant="outline"
@@ -194,20 +239,20 @@ export default function GiveawayPanel({
             loading={busyAction === "withdraw"}
             disabled={Boolean(busyAction)}
           >
-            Withdraw interest
+            {t("giveaway.withdrawInterest")}
           </Button>
         </>
       ) : (
         <>
           <FormField
-            label="Note (optional)"
+            label={t("giveaway.noteOptional")}
             name={`giveaway-note-${listing.id}`}
             type="textarea"
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            helperText="Maximum 300 characters"
+            helperText={t("giveaway.noteHelper")}
             error={
-              note.length > 300 ? "Note must be 300 characters or fewer" : undefined
+              note.length > 300 ? t("giveaway.noteTooLong") : undefined
             }
           />
 
@@ -222,7 +267,7 @@ export default function GiveawayPanel({
             loading={busyAction === "interest"}
             disabled={note.length > 300 || Boolean(busyAction)}
           >
-            I'm interested
+            {t("giveaway.interested")}
           </Button>
         </>
       )}

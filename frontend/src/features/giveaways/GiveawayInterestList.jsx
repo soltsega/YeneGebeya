@@ -1,4 +1,5 @@
 import { Badge, Button, Card } from "../../ui";
+import useTranslation from "../../i18n/useTranslation";
 import "./GiveawayInterestList.css";
 
 export default function GiveawayInterestList({
@@ -10,6 +11,7 @@ export default function GiveawayInterestList({
   busyAction = "",
   error = "",
 }) {
+  const { t } = useTranslation();
   if (interests.length === 0) {
     return (
       <div className="giveaway-interest-list">
@@ -18,8 +20,8 @@ export default function GiveawayInterestList({
             {error}
           </p>
         )}
-        <h3>No interested people</h3>
-        <p>When someone expresses interest, they will appear here.</p>
+        <h3>{t("giveaway.noInterestedPeople")}</h3>
+        <p>{t("giveaway.emptyInterestedPeople")}</p>
       </div>
     );
   }
@@ -44,23 +46,23 @@ export default function GiveawayInterestList({
             <Card key={interest.id}>
               <div className="giveaway-interest-list__row">
                 <div className="giveaway-interest-list__person">
-                  <strong>{user.display_name || `Interested person #${userId}`}</strong>
+                  <strong>{user.display_name || t("giveaway.interestedPerson", { id: userId })}</strong>
 
                   {user.area && <p>{user.area}</p>}
                   {interest.note && <p>{interest.note}</p>}
                 </div>
 
                 {isSelected ? (
-                  <Badge variant="success">Selected</Badge>
+                  <Badge variant="accepted">{t("giveaway.selected")}</Badge>
                 ) : (
-                  <Badge variant="giveaway">Interested</Badge>
+                  <Badge variant="giveaway">{t("giveaway.interestedStatus")}</Badge>
                 )}
               </div>
 
               {isSelected ? (
                 <div className="giveaway-interest-list__actions">
                   <Button type="button" disabled={isBusy} onClick={onHandover}>
-                    {busyAction === "handover" ? "Loading..." : "Mark as given"}
+                    {busyAction === "handover" ? t("ui.loading") : t("giveaway.markAsGiven")}
                   </Button>
 
                   <Button
@@ -69,7 +71,7 @@ export default function GiveawayInterestList({
                     disabled={isBusy}
                     onClick={onCancelSelection}
                   >
-                    {busyAction === "cancel" ? "Loading..." : "Cancel selection"}
+                    {busyAction === "cancel" ? t("ui.loading") : t("giveaway.cancelSelection")}
                   </Button>
                 </div>
               ) : (
@@ -79,7 +81,7 @@ export default function GiveawayInterestList({
                     disabled={isBusy}
                     onClick={() => onSelectRecipient(userId)}
                   >
-                    {isSelecting ? "Loading..." : "Choose"}
+                    {isSelecting ? t("ui.loading") : t("giveaway.choose")}
                   </Button>
                 </div>
               )}

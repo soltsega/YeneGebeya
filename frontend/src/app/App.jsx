@@ -634,7 +634,7 @@ export default function App() {
                   </>
                 ) : null
               }
-              renderGiveawayPanel={(listing) => (
+              renderGiveawayPanel={(listing, reload) => (
                 <GiveawayPanel
                   key={`ga-${listing.id}-${userKey}-${listing.status}`}
                   listing={listing}
@@ -648,6 +648,7 @@ export default function App() {
                     interest: listing.my_interest,
                   }}
                   onLogin={requireLogin}
+                  onStateChange={reload}
                 />
               )}
               renderExchangePanel={(listing) => (
