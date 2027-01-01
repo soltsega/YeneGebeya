@@ -31,7 +31,9 @@ def db_engine() -> Iterator[Engine]:
     engine = create_engine(url)
     with engine.begin() as conn:
         if not inspect(conn).has_table("reports"):
-            conn.exec_driver_sql(SCHEMA_SQL.read_text(encoding="utf-8").replace("%", "%%"))
+            conn.exec_driver_sql(
+                SCHEMA_SQL.read_text(encoding="utf-8").replace("%", "%%")
+            )
     yield engine
     engine.dispose()
 
@@ -54,13 +56,22 @@ def client(db_engine: Engine) -> Iterator[tuple[TestClient, Session]]:
     conn.close()
 
 
-def _create_user(session: Session, email: str, name: str, role: str = "user") -> tuple[int, str]:
-    session.execute(text("INSERT INTO areas (name) VALUES ('Test Area') ON CONFLICT (name) DO NOTHING"))
+def _create_user(
+    session: Session, email: str, name: str, role: str = "user"
+) -> tuple[int, str]:
+    session.execute(
+        text(
+            "INSERT INTO areas (name) VALUES ('Test Area') "
+            "ON CONFLICT (name) DO NOTHING"
+        )
+    )
     area_id = session.execute(text("SELECT id FROM areas LIMIT 1")).scalar_one()
     uid = session.execute(
         text(
             """
-            INSERT INTO users (full_name, email, password_hash, display_name, area_id, role)
+            INSERT INTO users (
+                full_name, email, password_hash, display_name, area_id, role
+            )
             VALUES (:name, :email, :pw, :name, :area_id, :role)
             RETURNING id
             """
@@ -80,18 +91,31 @@ def _create_user(session: Session, email: str, name: str, role: str = "user") ->
 
 def test_report_and_admin_moderation_flow(client: tuple[TestClient, Session]) -> None:
     http, session = client
-    admin_id, admin_token = _create_user(session, "admin@test.local", "Admin", role="admin")
+    admin_id, admin_token = _create_user(
+        session, "admin@test.local", "Admin", role="admin"
+    )
     seller_id, seller_token = _create_user(session, "seller@test.local", "Seller")
     reporter_id, reporter_token = _create_user(session, "rep@test.local", "Reporter")
 
-    session.execute(text("INSERT INTO categories (name) VALUES ('Books') ON CONFLICT (name) DO NOTHING"))
+    session.execute(
+        text(
+            "INSERT INTO categories (name) VALUES ('Books') "
+            "ON CONFLICT (name) DO NOTHING"
+        )
+    )
     cat_id = session.execute(text("SELECT id FROM categories LIMIT 1")).scalar_one()
     area_id = session.execute(text("SELECT id FROM areas LIMIT 1")).scalar_one()
     listing_id = session.execute(
         text(
             """
-            INSERT INTO listings (owner_id, type, title, description, condition, price, category_id, area_id, status)
-            VALUES (:owner_id, 'sale', 'Used Textbook', 'Clean condition', 'good', 250, :cat_id, :area_id, 'available')
+            INSERT INTO listings (
+                owner_id, type, title, description, condition, price, category_id,
+                area_id, status
+            )
+            VALUES (
+                :owner_id, 'sale', 'Used Textbook', 'Clean condition', 'good',
+                250, :cat_id, :area_id, 'available'
+            )
             RETURNING id
             """
         ),
@@ -102,7 +126,12 @@ def test_report_and_admin_moderation_flow(client: tuple[TestClient, Session]) ->
     # Create report
     res = http.post(
         "/api/v1/reports",
-        json={"target_type": "listing", "target_id": listing_id, "reason": "spam", "details": "Duplicate"},
+        json={
+            "target_type": "listing",
+            "target_id": listing_id,
+            "reason": "spam",
+            "details": "Duplicate",
+        },
         headers={"Authorization": f"Bearer {reporter_token}"},
     )
     assert res.status_code == 201
@@ -117,14 +146,26 @@ def test_report_and_admin_moderation_flow(client: tuple[TestClient, Session]) ->
     assert dup.status_code == 409
 
     # Non-admin blocked from admin endpoints
-    assert http.get("/api/v1/admin/reports", headers={"Authorization": f"Bearer {reporter_token}"}).status_code == 403
+    assert (
+        http.get(
+            "/api/v1/admin/reports",
+            headers={"Authorization": f"Bearer {reporter_token}"},
+        ).status_code
+        == 403
+    )
 
     # Admin lists and inspects report detail
-    listed = http.get("/api/v1/admin/reports?status=open", headers={"Authorization": f"Bearer {admin_token}"})
+    listed = http.get(
+        "/api/v1/admin/reports?status=open",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
     assert listed.status_code == 200
     assert listed.json()["total"] >= 1
 
-    detail = http.get(f"/api/v1/admin/reports/{report_id}", headers={"Authorization": f"Bearer {admin_token}"})
+    detail = http.get(
+        f"/api/v1/admin/reports/{report_id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
     assert detail.status_code == 200
     assert detail.json()["target_preview"]["title"] == "Used Textbook"
 
@@ -139,7 +180,10 @@ def test_report_and_admin_moderation_flow(client: tuple[TestClient, Session]) ->
 
     # Seller got notified
     notif_count = session.execute(
-        text("SELECT COUNT(*) FROM notifications WHERE recipient_id = :uid AND type = 'content_removed'"),
+        text(
+            "SELECT COUNT(*) FROM notifications WHERE recipient_id = :uid "
+            "AND type = 'content_removed'"
+        ),
         {"uid": seller_id},
     ).scalar_one()
     assert notif_count == 1
@@ -186,6 +230,8 @@ def test_report_and_admin_moderation_flow(client: tuple[TestClient, Session]) ->
     assert upd_res.status_code == 200
     assert upd_res.json()["is_active"] is False
 
-    actions = http.get("/api/v1/admin/actions", headers={"Authorization": f"Bearer {admin_token}"})
+    actions = http.get(
+        "/api/v1/admin/actions", headers={"Authorization": f"Bearer {admin_token}"}
+    )
     assert actions.status_code == 200
     assert actions.json()["total"] >= 5

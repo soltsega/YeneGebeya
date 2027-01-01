@@ -190,7 +190,9 @@ def make_listing(db: Session, refs_data: SimpleNamespace) -> Callable[..., int]:
             db.execute(
                 text(
                     """
-                    INSERT INTO listing_images (listing_id, file_path, thumb_path, position)
+                    INSERT INTO listing_images (
+                        listing_id, file_path, thumb_path, position
+                    )
                     VALUES (:id, 'full.jpg', :thumb, 1)
                     """
                 ),

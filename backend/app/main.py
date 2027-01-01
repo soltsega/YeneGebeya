@@ -30,8 +30,14 @@ app.add_middleware(
 
 
 @app.exception_handler(HTTPException)
-async def http_exception_envelope(_request: Request, exc: HTTPException) -> JSONResponse:
-    if isinstance(exc.detail, dict) and "code" in exc.detail and "message" in exc.detail:
+async def http_exception_envelope(
+    _request: Request, exc: HTTPException
+) -> JSONResponse:
+    if (
+        isinstance(exc.detail, dict)
+        and "code" in exc.detail
+        and "message" in exc.detail
+    ):
         return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
     return JSONResponse(
         status_code=exc.status_code,

@@ -22,7 +22,9 @@ class Forbidden(ExchangeError):
     status_code = 403
     code = "FORBIDDEN"
 
-    def __init__(self, message: str = "You do not have permission for this exchange.") -> None:
+    def __init__(
+        self, message: str = "You do not have permission for this exchange."
+    ) -> None:
         super().__init__(message)
 
 
@@ -38,7 +40,9 @@ class InvalidTransition(ExchangeError):
     status_code = 409
     code = "INVALID_TRANSITION"
 
-    def __init__(self, message: str = "This action is not allowed in the current state.") -> None:
+    def __init__(
+        self, message: str = "This action is not allowed in the current state."
+    ) -> None:
         super().__init__(message)
 
 

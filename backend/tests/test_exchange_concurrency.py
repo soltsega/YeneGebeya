@@ -55,7 +55,8 @@ def pg_session_factory():
 def _seed_user(db, area_id: int, email: str) -> int:
     return db.execute(
         text(
-            "INSERT INTO users (full_name, display_name, email, password_hash, area_id) "
+            "INSERT INTO users (full_name, display_name, email, password_hash, "
+            "area_id) "
             "VALUES ('Test User', 'Test User', :email, 'x', :area) RETURNING id"
         ),
         {"email": email, "area": area_id},
@@ -89,10 +90,14 @@ def test_concurrent_accept_same_target_only_one_succeeds(pg_session_factory):
         item_b = _seed_listing(db, u_b, area_id, cat_id, "Item B")
         item_c = _seed_listing(db, u_c, area_id, cat_id, "Item C")
         p1 = create_proposal(
-            db, u_b, ProposalCreate(target_listing_id=target_a, offered_listing_ids=[item_b])
+            db,
+            u_b,
+            ProposalCreate(target_listing_id=target_a, offered_listing_ids=[item_b]),
         )
         p2 = create_proposal(
-            db, u_c, ProposalCreate(target_listing_id=target_a, offered_listing_ids=[item_c])
+            db,
+            u_c,
+            ProposalCreate(target_listing_id=target_a, offered_listing_ids=[item_c]),
         )
         db.commit()
 
@@ -131,12 +136,16 @@ def test_concurrent_accept_overlapping_offered_items_no_deadlock(pg_session_fact
         p1 = create_proposal(
             db,
             u_c,
-            ProposalCreate(target_listing_id=target_1, offered_listing_ids=[shared_item]),
+            ProposalCreate(
+                target_listing_id=target_1, offered_listing_ids=[shared_item]
+            ),
         )
         p2 = create_proposal(
             db,
             u_c,
-            ProposalCreate(target_listing_id=target_2, offered_listing_ids=[shared_item]),
+            ProposalCreate(
+                target_listing_id=target_2, offered_listing_ids=[shared_item]
+            ),
         )
         db.commit()
 

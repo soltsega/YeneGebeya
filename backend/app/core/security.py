@@ -9,14 +9,19 @@ import json
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Annotated
 
 import bcrypt
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends, HTTPException, Request
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+
+DbDep = Annotated[Session, Depends(get_db)]
 
 
 class AuthSettings(BaseSettings):
@@ -41,9 +46,6 @@ class AuthenticatedUser:
     role: str
     status: str
 
-
-from argon2 import PasswordHasher
-from argon2.exceptions import InvalidHashError, VerificationError
 
 _argon2 = PasswordHasher()
 
@@ -134,7 +136,7 @@ def _load_user(db: Session, user_id: int) -> AuthenticatedUser | None:
 
 def optional_user(
     request: Request,
-    db: Session = Depends(get_db),
+    db: DbDep,
 ) -> AuthenticatedUser | None:
     token = _extract_bearer(request)
     if not token:
@@ -150,7 +152,7 @@ def optional_user(
 
 def require_user(
     request: Request,
-    db: Session = Depends(get_db),
+    db: DbDep,
 ) -> AuthenticatedUser:
     token = _extract_bearer(request)
     if not token:
@@ -178,7 +180,9 @@ def require_user(
     return user
 
 
-def require_admin(user: AuthenticatedUser = Depends(require_user)) -> AuthenticatedUser:
+def require_admin(
+    user: Annotated[AuthenticatedUser, Depends(require_user)],
+) -> AuthenticatedUser:
     if user.role != "admin":
         raise HTTPException(
             status_code=403,

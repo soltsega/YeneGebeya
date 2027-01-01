@@ -30,9 +30,14 @@ def db_engine() -> Iterator[Engine]:
     engine = create_engine(url)
     with engine.begin() as conn:
         if not inspect(conn).has_table("users"):
-            conn.exec_driver_sql(SCHEMA_SQL.read_text(encoding="utf-8").replace("%", "%%"))
+            conn.exec_driver_sql(
+                SCHEMA_SQL.read_text(encoding="utf-8").replace("%", "%%")
+            )
         conn.execute(
-            text("ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_window_start timestamptz")
+            text(
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS "
+                "failed_login_window_start timestamptz"
+            )
         )
     yield engine
     engine.dispose()
@@ -56,10 +61,16 @@ def client(db_engine: Engine) -> Iterator[tuple[TestClient, Session]]:
     conn.close()
 
 
-def test_register_login_profile_and_public_user(client: tuple[TestClient, Session]) -> None:
+def test_register_login_profile_and_public_user(
+    client: tuple[TestClient, Session],
+) -> None:
     http, session = client
-    session.execute(text("INSERT INTO areas (name) VALUES ('Bole') ON CONFLICT (name) DO NOTHING"))
-    area_id = session.execute(text("SELECT id FROM areas WHERE name = 'Bole'")).scalar_one()
+    session.execute(
+        text("INSERT INTO areas (name) VALUES ('Bole') ON CONFLICT (name) DO NOTHING")
+    )
+    area_id = session.execute(
+        text("SELECT id FROM areas WHERE name = 'Bole'")
+    ).scalar_one()
     session.flush()
 
     reg = http.post(

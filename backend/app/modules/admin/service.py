@@ -142,14 +142,18 @@ def create_report(db: Session, reporter_id: int, body: ReportCreate) -> ReportOu
         },
     ).first()
     if existing:
-        raise errors.conflict("ALREADY_REPORTED", "You already have an open report on this target.")
+        raise errors.conflict(
+            "ALREADY_REPORTED", "You already have an open report on this target."
+        )
 
     details = body.details.strip() if body.details else None
     try:
         row = db.execute(
             text(
                 """
-                INSERT INTO reports (reporter_id, target_type, target_id, reason, details)
+                INSERT INTO reports (
+                    reporter_id, target_type, target_id, reason, details
+                )
                 VALUES (:reporter_id, :target_type, :target_id, :reason, :details)
                 RETURNING id
                 """
@@ -225,7 +229,9 @@ def list_reports(
     return Page(items=items, page=page, page_size=page_size, total=total)
 
 
-def _build_target_preview(db: Session, target_type: str, target_id: int) -> TargetPreview:
+def _build_target_preview(
+    db: Session, target_type: str, target_id: int
+) -> TargetPreview:
     if target_type == "listing":
         row = (
             db.execute(
@@ -280,7 +286,9 @@ def _build_target_preview(db: Session, target_type: str, target_id: int) -> Targ
         if row:
             owner = _fetch_owner_card(db, row["author_id"])
             return TargetPreview(
-                title=f"Post by {owner.display_name}" if owner else f"Post #{target_id}",
+                title=f"Post by {owner.display_name}"
+                if owner
+                else f"Post #{target_id}",
                 summary=(row["body"] or "")[:160],
                 thumb_url=storage.url(row["photo_path"]),
                 owner=owner,
@@ -325,10 +333,15 @@ def get_report_detail(db: Session, report_id: int) -> ReportDetail:
     )
 
 
-def remove_content(db: Session, admin_id: int, report_id: int, reason: str) -> ReportOut:
+def remove_content(
+    db: Session, admin_id: int, report_id: int, reason: str
+) -> ReportOut:
     report = (
         db.execute(
-            text("SELECT id, target_type, target_id, status FROM reports WHERE id = :rid FOR UPDATE"),
+            text(
+                "SELECT id, target_type, target_id, "
+                "status FROM reports WHERE id = :rid FOR UPDATE"
+            ),
             {"rid": report_id},
         )
         .mappings()
@@ -337,7 +350,9 @@ def remove_content(db: Session, admin_id: int, report_id: int, reason: str) -> R
     if not report:
         raise errors.not_found("Report not found.")
     if report["status"] != "open":
-        raise errors.conflict("REPORT_ALREADY_HANDLED", "Report has already been handled.")
+        raise errors.conflict(
+            "REPORT_ALREADY_HANDLED", "Report has already been handled."
+        )
 
     ttype = report["target_type"]
     tid = report["target_id"]
@@ -351,7 +366,10 @@ def remove_content(db: Session, admin_id: int, report_id: int, reason: str) -> R
     if ttype == "listing":
         row = (
             db.execute(
-                text("SELECT owner_id, status, removed FROM listings WHERE id = :tid FOR UPDATE"),
+                text(
+                    "SELECT owner_id, status, "
+                    "removed FROM listings WHERE id = :tid FOR UPDATE"
+                ),
                 {"tid": tid},
             )
             .mappings()
@@ -366,7 +384,8 @@ def remove_content(db: Session, admin_id: int, report_id: int, reason: str) -> R
             )
         db.execute(
             text(
-                "UPDATE listings SET removed = true, status = 'unavailable', closed_reason = 'withdrawn' WHERE id = :tid"
+                "UPDATE listings SET removed = true, status = 'unavailable', "
+                "closed_reason = 'withdrawn' WHERE id = :tid"
             ),
             {"tid": tid},
         )
@@ -383,7 +402,9 @@ def remove_content(db: Session, admin_id: int, report_id: int, reason: str) -> R
         link = "/community"
     elif ttype == "comment":
         row = db.execute(
-            text("UPDATE comments SET removed = true WHERE id = :tid RETURNING author_id"),
+            text(
+                "UPDATE comments SET removed = true WHERE id = :tid RETURNING author_id"
+            ),
             {"tid": tid},
         ).first()
         if not row:
@@ -408,11 +429,19 @@ def remove_content(db: Session, admin_id: int, report_id: int, reason: str) -> R
     db.execute(
         text(
             """
-            INSERT INTO admin_actions (admin_id, action, target_type, target_id, report_id, reason)
+            INSERT INTO admin_actions (
+                admin_id, action, target_type, target_id, report_id, reason
+            )
             VALUES (:admin_id, 'remove_content', :ttype, :tid, :rid, :reason)
             """
         ),
-        {"admin_id": admin_id, "ttype": ttype, "tid": tid, "rid": report_id, "reason": clean_reason},
+        {
+            "admin_id": admin_id,
+            "ttype": ttype,
+            "tid": tid,
+            "rid": report_id,
+            "reason": clean_reason,
+        },
     )
     if owner_id is not None:
         notify(db, owner_id, "content_removed", link)
@@ -423,7 +452,10 @@ def remove_content(db: Session, admin_id: int, report_id: int, reason: str) -> R
 def dismiss_report(db: Session, admin_id: int, report_id: int) -> ReportOut:
     report = (
         db.execute(
-            text("SELECT id, target_type, target_id, status FROM reports WHERE id = :rid FOR UPDATE"),
+            text(
+                "SELECT id, target_type, target_id, "
+                "status FROM reports WHERE id = :rid FOR UPDATE"
+            ),
             {"rid": report_id},
         )
         .mappings()
@@ -432,7 +464,9 @@ def dismiss_report(db: Session, admin_id: int, report_id: int) -> ReportOut:
     if not report:
         raise errors.not_found("Report not found.")
     if report["status"] != "open":
-        raise errors.conflict("REPORT_ALREADY_HANDLED", "Report has already been handled.")
+        raise errors.conflict(
+            "REPORT_ALREADY_HANDLED", "Report has already been handled."
+        )
 
     db.execute(
         text(
@@ -450,7 +484,9 @@ def dismiss_report(db: Session, admin_id: int, report_id: int) -> ReportOut:
     db.execute(
         text(
             """
-            INSERT INTO admin_actions (admin_id, action, target_type, target_id, report_id, reason)
+            INSERT INTO admin_actions (
+                admin_id, action, target_type, target_id, report_id, reason
+            )
             VALUES (:admin_id, 'dismiss_report', :ttype, :tid, :rid, NULL)
             """
         ),
@@ -482,7 +518,9 @@ def list_users(
         params["q"] = f"%{q.strip()}%"
 
     where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-    total = db.execute(text(f"SELECT COUNT(*) FROM users {where_sql}"), params).scalar_one()
+    total = db.execute(
+        text(f"SELECT COUNT(*) FROM users {where_sql}"), params
+    ).scalar_one()
     rows = (
         db.execute(
             text(
@@ -516,7 +554,9 @@ def suspend_user(
     report_id: int | None = None,
 ) -> AdminUserOut:
     if user_id == admin_id:
-        raise errors.bad_request("CANNOT_SUSPEND_SELF", "You cannot suspend your own account.")
+        raise errors.bad_request(
+            "CANNOT_SUSPEND_SELF", "You cannot suspend your own account."
+        )
 
     clean_reason = reason.strip()
     row = (
@@ -559,11 +599,18 @@ def suspend_user(
     db.execute(
         text(
             """
-            INSERT INTO admin_actions (admin_id, action, target_type, target_id, report_id, reason)
+            INSERT INTO admin_actions (
+                admin_id, action, target_type, target_id, report_id, reason
+            )
             VALUES (:admin_id, 'suspend_user', 'user', :uid, :rid, :reason)
             """
         ),
-        {"admin_id": admin_id, "uid": user_id, "rid": report_id, "reason": clean_reason},
+        {
+            "admin_id": admin_id,
+            "uid": user_id,
+            "rid": report_id,
+            "reason": clean_reason,
+        },
     )
     notify(db, user_id, "account_suspended", "/profile")
     return AdminUserOut(**row)
@@ -592,7 +639,9 @@ def reinstate_user(db: Session, admin_id: int, user_id: int) -> AdminUserOut:
     db.execute(
         text(
             """
-            INSERT INTO admin_actions (admin_id, action, target_type, target_id, report_id, reason)
+            INSERT INTO admin_actions (
+                admin_id, action, target_type, target_id, report_id, reason
+            )
             VALUES (:admin_id, 'reinstate_user', 'user', :uid, NULL, NULL)
             """
         ),
@@ -620,7 +669,9 @@ def add_category(db: Session, admin_id: int, name: str) -> CategoryAdmin:
         {"name": clean_name},
     ).first()
     if existing:
-        raise errors.conflict("CATEGORY_EXISTS", "A category with this name already exists.")
+        raise errors.conflict(
+            "CATEGORY_EXISTS", "A category with this name already exists."
+        )
 
     row = (
         db.execute(
@@ -639,7 +690,9 @@ def add_category(db: Session, admin_id: int, name: str) -> CategoryAdmin:
     db.execute(
         text(
             """
-            INSERT INTO admin_actions (admin_id, action, target_type, target_id, report_id, reason)
+            INSERT INTO admin_actions (
+                admin_id, action, target_type, target_id, report_id, reason
+            )
             VALUES (:admin_id, 'category_added', 'category', :cid, NULL, :name)
             """
         ),
@@ -653,7 +706,9 @@ def update_category(
 ) -> CategoryAdmin:
     current = (
         db.execute(
-            text("SELECT id, name, is_active FROM categories WHERE id = :cid FOR UPDATE"),
+            text(
+                "SELECT id, name, is_active FROM categories WHERE id = :cid FOR UPDATE"
+            ),
             {"cid": category_id},
         )
         .mappings()
@@ -664,11 +719,15 @@ def update_category(
 
     clean_name = name.strip()
     dup = db.execute(
-        text("SELECT id FROM categories WHERE LOWER(name) = LOWER(:name) AND id <> :cid"),
+        text(
+            "SELECT id FROM categories WHERE LOWER(name) = LOWER(:name) AND id <> :cid"
+        ),
         {"name": clean_name, "cid": category_id},
     ).first()
     if dup:
-        raise errors.conflict("CATEGORY_EXISTS", "A category with this name already exists.")
+        raise errors.conflict(
+            "CATEGORY_EXISTS", "A category with this name already exists."
+        )
 
     row = (
         db.execute(
@@ -693,22 +752,32 @@ def update_category(
     db.execute(
         text(
             """
-            INSERT INTO admin_actions (admin_id, action, target_type, target_id, report_id, reason)
+            INSERT INTO admin_actions (
+                admin_id, action, target_type, target_id, report_id, reason
+            )
             VALUES (:admin_id, :action, 'category', :cid, NULL, :name)
             """
         ),
-        {"admin_id": admin_id, "action": action, "cid": category_id, "name": clean_name},
+        {
+            "admin_id": admin_id,
+            "action": action,
+            "cid": category_id,
+            "name": clean_name,
+        },
     )
     return CategoryAdmin(**row)
 
 
-def list_actions(db: Session, *, page: int = 1, page_size: int = 20) -> Page[AdminActionOut]:
+def list_actions(
+    db: Session, *, page: int = 1, page_size: int = 20
+) -> Page[AdminActionOut]:
     total = db.execute(text("SELECT COUNT(*) FROM admin_actions")).scalar_one()
     rows = (
         db.execute(
             text(
                 """
-                SELECT aa.id, aa.action, aa.target_type, aa.target_id, aa.report_id, aa.reason, aa.created_at,
+                SELECT aa.id, aa.action, aa.target_type, aa.target_id,
+                       aa.report_id, aa.reason, aa.created_at,
                        u.id AS u_id, u.display_name AS u_display_name,
                        u.photo_path AS u_photo_path, a.name AS u_area
                 FROM admin_actions aa

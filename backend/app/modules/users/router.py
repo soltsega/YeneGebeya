@@ -5,7 +5,15 @@ from __future__ import annotations
 from io import BytesIO
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Response,
+    UploadFile,
+    status,
+)
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -113,7 +121,9 @@ def list_areas(db: Db) -> list[Area]:
     return [Area(id=r.id, name=r.name) for r in rows]
 
 
-@router.get("/categories", operation_id="list_categories", response_model=list[Category])
+@router.get(
+    "/categories", operation_id="list_categories", response_model=list[Category]
+)
 def list_categories(db: Db) -> list[Category]:
     rows = db.execute(
         text("SELECT id, name FROM categories WHERE is_active = TRUE ORDER BY id")
@@ -134,7 +144,7 @@ def register(db: Db, payload: RegisterIn) -> AuthResponse:
         raise HTTPException(
             status_code=422,
             detail={"code": "VALIDATION_ERROR", "message": str(exc)},
-        )
+        ) from exc
     pw_hash = hash_password(payload.password)
     display_name = payload.full_name.strip()[:50]
     try:
@@ -161,7 +171,7 @@ def register(db: Db, payload: RegisterIn) -> AuthResponse:
                 "code": "EMAIL_EXISTS",
                 "message": "An account with this email already exists.",
             },
-        )
+        ) from None
     token, expires_in = create_access_token(int(uid))
     row = _fetch_user_row(db, int(uid))
     return AuthResponse(token=token, expires_in=expires_in, user=_to_me(row))
@@ -178,13 +188,15 @@ def login(db: Db, payload: LoginIn) -> AuthResponse:
         raise HTTPException(
             status_code=exc.status_code,
             detail={"code": exc.code, "message": exc.message},
-        )
+        ) from exc
     token, expires_in = create_access_token(int(user.id))
     row = _fetch_user_row(db, int(user.id))
     return AuthResponse(token=token, expires_in=expires_in, user=_to_me(row))
 
 
-@router.post("/auth/logout", operation_id="logout", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/auth/logout", operation_id="logout", status_code=status.HTTP_204_NO_CONTENT
+)
 def logout() -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -210,7 +222,10 @@ def update_me(db: Db, user: UserDep, payload: ProfileUpdate) -> MeUser:
         if area_exists is None:
             raise HTTPException(
                 status_code=422,
-                detail={"code": "VALIDATION_ERROR", "message": "Invalid area selected."},
+                detail={
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid area selected.",
+                },
             )
         updates["area_id"] = payload.area_id
 
@@ -223,7 +238,11 @@ def update_me(db: Db, user: UserDep, payload: ProfileUpdate) -> MeUser:
     return _to_me(_fetch_user_row(db, user.id))
 
 
-@router.put("/me/password", operation_id="change_password", status_code=status.HTTP_204_NO_CONTENT)
+@router.put(
+    "/me/password",
+    operation_id="change_password",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
 def change_password(db: Db, user: UserDep, payload: PasswordChange) -> Response:
     current_hash = db.scalar(
         text("SELECT password_hash FROM users WHERE id = :uid"),
@@ -232,7 +251,10 @@ def change_password(db: Db, user: UserDep, payload: PasswordChange) -> Response:
     if not current_hash or not verify_password(payload.current_password, current_hash):
         raise HTTPException(
             status_code=401,
-            detail={"code": "INVALID_CREDENTIALS", "message": "Current password is incorrect."},
+            detail={
+                "code": "INVALID_CREDENTIALS",
+                "message": "Current password is incorrect.",
+            },
         )
     try:
         validate_password(payload.new_password)
@@ -240,7 +262,7 @@ def change_password(db: Db, user: UserDep, payload: PasswordChange) -> Response:
         raise HTTPException(
             status_code=422,
             detail={"code": "VALIDATION_ERROR", "message": str(exc)},
-        )
+        ) from exc
     new_hash = hash_password(payload.new_password)
     with transaction(db):
         db.execute(
@@ -260,7 +282,10 @@ def upload_profile_photo(
     if not data or len(data) > MAX_PHOTO_BYTES:
         raise HTTPException(
             status_code=422,
-            detail={"code": "VALIDATION_ERROR", "message": "Photo must be 2 MB or smaller."},
+            detail={
+                "code": "VALIDATION_ERROR",
+                "message": "Photo must be 2 MB or smaller.",
+            },
         )
     try:
         with Image.open(BytesIO(data)) as probe:
@@ -269,12 +294,18 @@ def upload_profile_photo(
     except (UnidentifiedImageError, OSError, ValueError):
         raise HTTPException(
             status_code=422,
-            detail={"code": "VALIDATION_ERROR", "message": "Unsupported or corrupted image file."},
-        )
+            detail={
+                "code": "VALIDATION_ERROR",
+                "message": "Unsupported or corrupted image file.",
+            },
+        ) from None
     if fmt not in _FORMAT_EXT:
         raise HTTPException(
             status_code=422,
-            detail={"code": "VALIDATION_ERROR", "message": "Photo must be JPEG, PNG, or WebP."},
+            detail={
+                "code": "VALIDATION_ERROR",
+                "message": "Photo must be JPEG, PNG, or WebP.",
+            },
         )
     with Image.open(BytesIO(data)) as img:
         img = ImageOps.exif_transpose(img).convert("RGB")
@@ -283,7 +314,9 @@ def upload_profile_photo(
         img.save(buf, format="JPEG", quality=85, optimize=True)
         new_path = storage.save_bytes(buf.getvalue(), "profiles", ".jpg")
 
-    old_path = db.scalar(text("SELECT photo_path FROM users WHERE id = :uid"), {"uid": user.id})
+    old_path = db.scalar(
+        text("SELECT photo_path FROM users WHERE id = :uid"), {"uid": user.id}
+    )
     with transaction(db):
         db.execute(
             text("UPDATE users SET photo_path = :p WHERE id = :uid"),
