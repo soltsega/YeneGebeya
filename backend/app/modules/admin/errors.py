@@ -4,7 +4,9 @@ from fastapi import HTTPException, status
 
 
 def _err(status_code: int, code: str, message: str) -> HTTPException:
-    return HTTPException(status_code=status_code, detail={"code": code, "message": message})
+    return HTTPException(
+        status_code=status_code, detail={"code": code, "message": message}
+    )
 
 
 def not_found(message: str = "Resource not found.") -> HTTPException:

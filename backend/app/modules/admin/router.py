@@ -1,5 +1,7 @@
 """HTTP endpoints for reports and admin moderation (N5)."""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
@@ -25,6 +27,9 @@ from app.modules.admin.schemas import (
 )
 
 router = APIRouter(tags=["reports and admin"])
+DbDep = Annotated[Session, Depends(get_db)]
+UserDep = Annotated[AuthenticatedUser, Depends(require_user)]
+AdminDep = Annotated[AuthenticatedUser, Depends(require_admin)]
 
 
 @router.post(
@@ -40,8 +45,8 @@ router = APIRouter(tags=["reports and admin"])
 )
 def create_report(
     body: ReportCreate,
-    user: AuthenticatedUser = Depends(require_user),
-    db: Session = Depends(get_db),
+    user: UserDep,
+    db: DbDep,
 ) -> ReportOut:
     with transaction(db):
         return service.create_report(db, user.id, body)
@@ -54,14 +59,16 @@ def create_report(
     responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
 )
 def admin_list_reports(
-    status_filter: ReportStatus | None = Query(default=None, alias="status"),
-    page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=20, ge=1, le=50),
-    admin: AuthenticatedUser = Depends(require_admin),
-    db: Session = Depends(get_db),
+    admin: AdminDep,
+    db: DbDep,
+    status_filter: Annotated[ReportStatus | None, Query(alias="status")] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> Page[ReportOut]:
     _ = admin
-    return service.list_reports(db, status_filter=status_filter, page=page, page_size=page_size)
+    return service.list_reports(
+        db, status_filter=status_filter, page=page, page_size=page_size
+    )
 
 
 @router.get(
@@ -76,8 +83,8 @@ def admin_list_reports(
 )
 def admin_get_report(
     report_id: int,
-    admin: AuthenticatedUser = Depends(require_admin),
-    db: Session = Depends(get_db),
+    admin: AdminDep,
+    db: DbDep,
 ) -> ReportDetail:
     _ = admin
     return service.get_report_detail(db, report_id)
@@ -97,8 +104,8 @@ def admin_get_report(
 def admin_remove_content(
     report_id: int,
     body: RemoveIn,
-    admin: AuthenticatedUser = Depends(require_admin),
-    db: Session = Depends(get_db),
+    admin: AdminDep,
+    db: DbDep,
 ) -> ReportOut:
     with transaction(db):
         return service.remove_content(db, admin.id, report_id, body.reason)
@@ -117,8 +124,8 @@ def admin_remove_content(
 )
 def admin_dismiss_report(
     report_id: int,
-    admin: AuthenticatedUser = Depends(require_admin),
-    db: Session = Depends(get_db),
+    admin: AdminDep,
+    db: DbDep,
 ) -> ReportOut:
     with transaction(db):
         return service.dismiss_report(db, admin.id, report_id)
@@ -131,15 +138,17 @@ def admin_dismiss_report(
     responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
 )
 def admin_list_users(
-    status_filter: UserStatus | None = Query(default=None, alias="status"),
-    q: str | None = Query(default=None),
-    page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=20, ge=1, le=50),
-    admin: AuthenticatedUser = Depends(require_admin),
-    db: Session = Depends(get_db),
+    admin: AdminDep,
+    db: DbDep,
+    status_filter: Annotated[UserStatus | None, Query(alias="status")] = None,
+    q: Annotated[str | None, Query()] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> Page[AdminUserOut]:
     _ = admin
-    return service.list_users(db, status_filter=status_filter, q=q, page=page, page_size=page_size)
+    return service.list_users(
+        db, status_filter=status_filter, q=q, page=page, page_size=page_size
+    )
 
 
 @router.post(
@@ -156,8 +165,8 @@ def admin_list_users(
 def admin_suspend_user(
     user_id: int,
     body: SuspendIn,
-    admin: AuthenticatedUser = Depends(require_admin),
-    db: Session = Depends(get_db),
+    admin: AdminDep,
+    db: DbDep,
 ) -> AdminUserOut:
     with transaction(db):
         return service.suspend_user(
@@ -177,8 +186,8 @@ def admin_suspend_user(
 )
 def admin_reinstate_user(
     user_id: int,
-    admin: AuthenticatedUser = Depends(require_admin),
-    db: Session = Depends(get_db),
+    admin: AdminDep,
+    db: DbDep,
 ) -> AdminUserOut:
     with transaction(db):
         return service.reinstate_user(db, admin.id, user_id)
@@ -191,8 +200,8 @@ def admin_reinstate_user(
     responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
 )
 def admin_list_categories(
-    admin: AuthenticatedUser = Depends(require_admin),
-    db: Session = Depends(get_db),
+    admin: AdminDep,
+    db: DbDep,
 ) -> list[CategoryAdmin]:
     _ = admin
     return service.list_categories(db)
@@ -211,8 +220,8 @@ def admin_list_categories(
 )
 def admin_add_category(
     body: CategoryCreate,
-    admin: AuthenticatedUser = Depends(require_admin),
-    db: Session = Depends(get_db),
+    admin: AdminDep,
+    db: DbDep,
 ) -> CategoryAdmin:
     with transaction(db):
         return service.add_category(db, admin.id, body.name)
@@ -232,8 +241,8 @@ def admin_add_category(
 def admin_update_category(
     category_id: int,
     body: CategoryUpdate,
-    admin: AuthenticatedUser = Depends(require_admin),
-    db: Session = Depends(get_db),
+    admin: AdminDep,
+    db: DbDep,
 ) -> CategoryAdmin:
     with transaction(db):
         return service.update_category(
@@ -248,10 +257,10 @@ def admin_update_category(
     responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
 )
 def admin_list_actions(
-    page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=20, ge=1, le=50),
-    admin: AuthenticatedUser = Depends(require_admin),
-    db: Session = Depends(get_db),
+    admin: AdminDep,
+    db: DbDep,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> Page[AdminActionOut]:
     _ = admin
     return service.list_actions(db, page=page, page_size=page_size)

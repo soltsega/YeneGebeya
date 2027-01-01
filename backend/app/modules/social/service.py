@@ -30,7 +30,9 @@ def _user_cards(db: Session, user_ids: Iterable[int]) -> dict[int, OwnerCard]:
             refs.users.c.photo_path,
             refs.areas.c.name.label("area"),
         )
-        .select_from(refs.users.outerjoin(refs.areas, refs.users.c.area_id == refs.areas.c.id))
+        .select_from(
+            refs.users.outerjoin(refs.areas, refs.users.c.area_id == refs.areas.c.id)
+        )
         .where(refs.users.c.id.in_(ids))
     ).all()
     return {

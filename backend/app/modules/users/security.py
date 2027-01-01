@@ -1,9 +1,9 @@
 
 """Password validation and secure password hashing."""
 
+import bcrypt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-import bcrypt
 
 # Argon2id is the default algorithm used by PasswordHasher.
 # Its default parameters include a random salt for each password.
@@ -41,7 +41,9 @@ def verify_password(password: str, password_hash: str) -> bool:
     """
     if password_hash.startswith("$2"):
         try:
-            return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
+            return bcrypt.checkpw(
+                password.encode("utf-8"), password_hash.encode("utf-8")
+            )
         except ValueError:
             return False
     try:

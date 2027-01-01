@@ -239,7 +239,7 @@ def create_proposal(
     except IntegrityError:
         raise InvalidTransition(
             "You already have a pending proposal for this listing."
-        )
+        ) from None
 
     notify(
         db,
@@ -321,7 +321,7 @@ def accept_proposal(db: Session, user_id: int, proposal_id: int) -> ProposalOut:
         for lid in involved_ids:
             set_listing_status(db, lid, "reserved")
     except (ListingInvalidTransition, ListingNotFound) as exc:
-        raise InvalidTransition(str(exc))
+        raise InvalidTransition(str(exc)) from exc
 
     proposal.status = "accepted"
     db.flush()

@@ -14,7 +14,7 @@ and never commit (NFR-RE-03).
 from decimal import Decimal
 from typing import Final
 
-from sqlalchemy import delete, func, or_, select, text, update
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
 from app.core import storage
@@ -333,14 +333,17 @@ def list_my_listings(
 
 
 def delete_listing(db: Session, user_id: int, listing_id: int) -> None:
-    """Soft-delete a listing, closing pending proposals/interests and notifying users."""
+    """Soft-delete a listing, closing pending proposals/interests and notifying
+    users.
+    """
     listing = _lock_own_listing(db, user_id, listing_id)
     if listing.status == "reserved":
         raise ListingReserved()
 
     listing.removed = True
 
-    # Close pending exchange proposals involving this listing and notify proposers/owners.
+    # Close pending exchange proposals involving this listing and notify
+    # proposers/owners.
     proposals = db.execute(
         text(
             """

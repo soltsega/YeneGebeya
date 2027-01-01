@@ -72,14 +72,18 @@ class RegisterIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     full_name: str = Field(min_length=2, max_length=100)
-    email: str = Field(min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    email: str = Field(
+        min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+    )
     password: str = Field(min_length=8, max_length=64)
 
 
 class LoginIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    email: str = Field(min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    email: str = Field(
+        min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+    )
     password: str
 
 
@@ -135,7 +139,9 @@ def list_areas(db: Db) -> list[AreaOut]:
     return [AreaOut(id=row.id, name=row.name) for row in rows]
 
 
-@router.get("/categories", operation_id="list_categories", response_model=list[CategoryOut])
+@router.get(
+    "/categories", operation_id="list_categories", response_model=list[CategoryOut]
+)
 def list_categories(db: Db) -> list[CategoryOut]:
     rows = db.execute(
         text("SELECT id, name FROM categories WHERE is_active = TRUE ORDER BY id")
@@ -187,7 +193,7 @@ def register(db: Db, payload: RegisterIn) -> AuthResponseOut:
                 "code": "EMAIL_EXISTS",
                 "message": "An account with this email already exists.",
             },
-        )
+        ) from None
     token, expires_in = create_access_token(int(user_id))
     return AuthResponseOut(
         token=token,

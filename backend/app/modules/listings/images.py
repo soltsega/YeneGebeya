@@ -33,7 +33,7 @@ def process_upload(upload: UploadFile) -> tuple[str, str]:
             fmt = (probe.format or "").upper()
             probe.verify()
     except (UnidentifiedImageError, OSError, ValueError):
-        raise InvalidInput("Unsupported or corrupted image file.")
+        raise InvalidInput("Unsupported or corrupted image file.") from None
 
     ext = _FORMAT_EXT.get(fmt)
     if ext is None:

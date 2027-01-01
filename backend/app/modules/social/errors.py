@@ -22,7 +22,9 @@ class Forbidden(SocialError):
     status_code = 403
     code = "FORBIDDEN"
 
-    def __init__(self, message: str = "You do not have permission for this action.") -> None:
+    def __init__(
+        self, message: str = "You do not have permission for this action."
+    ) -> None:
         super().__init__(message)
 
 

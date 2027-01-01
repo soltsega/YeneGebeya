@@ -27,7 +27,9 @@ def _admin_operations(spec: dict) -> dict[str, tuple[str, str]]:
 
 
 def test_all_63_openapi_paths_and_methods_registered() -> None:
-    documented = _paths_and_methods(json.loads(OPENAPI_PATH.read_text(encoding="utf-8")))
+    documented = _paths_and_methods(
+        json.loads(OPENAPI_PATH.read_text(encoding="utf-8"))
+    )
     live = _paths_and_methods(app.openapi())
 
     missing = documented - live

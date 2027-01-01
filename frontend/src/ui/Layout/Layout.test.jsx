@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 jest.mock("./Layout.css", () => ({}));
 import Layout from "./Layout.jsx";
+import I18nProvider from "../../i18n/I18nProvider";
 
 describe("Layout", () => {
   test("provides a skip link and main landmark", () => {
@@ -59,5 +60,21 @@ describe("Layout", () => {
     );
     expect(document.querySelector(".yg-layout--admin")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Primary tabs" })).toBeVisible();
+  });
+
+  test("shows the agreed language toggle and Oromo menu option", () => {
+    window.localStorage.clear();
+    render(
+      <I18nProvider>
+        <Layout header={<h1>YeneGebeya</h1>}>
+          Content
+        </Layout>
+      </I18nProvider>,
+    );
+    const toggle = screen.getByRole("button", { name: "Language" });
+    fireEvent.click(toggle);
+    expect(screen.getByRole("menuitem", { name: /EN/ })).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: /አማ/ })).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: /OM/ })).toBeVisible();
   });
 });

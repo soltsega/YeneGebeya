@@ -141,11 +141,15 @@ def test_removed_or_closed_listing_hidden_except_owner(
 
     assert client.get(f"/api/v1/listings/{removed_id}").status_code == 404
     assert (
-        client.get(f"/api/v1/listings/{reserved_id}", headers=as_user(other)).status_code
+        client.get(
+            f"/api/v1/listings/{reserved_id}", headers=as_user(other)
+        ).status_code
         == 404
     )
     assert (
-        client.get(f"/api/v1/listings/{reserved_id}", headers=as_user(owner)).status_code
+        client.get(
+            f"/api/v1/listings/{reserved_id}", headers=as_user(owner)
+        ).status_code
         == 200
     )
 
